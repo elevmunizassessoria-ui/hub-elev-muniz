@@ -1,44 +1,44 @@
 import {
+  ArrowRightLeftIcon,
   BanknoteArrowDownIcon,
+  BanknoteArrowUpIcon,
   CalculatorIcon,
   ChartColumnIcon,
+  ClipboardCheckIcon,
   FileSearchIcon,
   FileSignatureIcon,
   FolderKanbanIcon,
   GaugeIcon,
+  HandCoinsIcon,
   HandshakeIcon,
   KanbanIcon,
   LayersIcon,
   ListChecksIcon,
+  ReceiptTextIcon,
   SearchCheckIcon,
+  SendIcon,
+  ShieldCheckIcon,
+  ShieldIcon,
   TargetIcon,
   UsersIcon,
   WalletIcon,
+  WorkflowIcon,
   type LucideIcon,
 } from "lucide-react";
 
 import type { Modulo } from "@/lib/tipos";
 
-/** Uma das escolhas do menu de uma ferramenta (ex.: o SLA por consultor, processo ou etapa). */
-export interface NavOpcao {
-  label: string;
-  caminho: string;
-  modulo: Modulo;
-}
-
-/** Uma ferramenta da faixa: abre uma tela; com `opcoes`, abre um menu com as telas dela. */
+/** Uma ferramenta da faixa: abre uma tela. */
 export interface NavItem {
   id: string;
   label: string;
   icon: LucideIcon;
-  /** O desenho do Prezyn (IconeApp) e a cor, quando o desenho não traz a dele. */
-  arte?: string;
-  cor?: string;
+  /** O desenho do Conecta (IconeApp). */
+  desenho: string;
   caminho: string;
-  /** Os endereços que contam como esta ferramenta (para ela ficar acesa). */
+  /** Os endereços que contam como esta ferramenta (para ela ficar acesa); vale o mais longo que bater. */
   prefixos: string[];
   modulo: Modulo;
-  opcoes?: NavOpcao[];
 }
 
 export interface NavGrupo {
@@ -46,132 +46,143 @@ export interface NavGrupo {
   itens: NavItem[];
 }
 
+/** Uma aba da linha de abas: a faixa embaixo mostra os grupos dela. */
+export interface NavAba {
+  id: string;
+  label: string;
+  grupos: NavGrupo[];
+}
+
+const item = (id: string, label: string, icon: LucideIcon, desenho: string, caminho: string, modulo: Modulo, prefixos = [caminho]): NavItem => ({
+  id,
+  label,
+  icon,
+  desenho,
+  caminho,
+  prefixos,
+  modulo,
+});
+
 /**
- * A navegação (pedido do dono, 16/11/2026: "não precisa das abas, ter apenas as ferramentas divididas por grupo").
- * Clientes só cadastra; tudo da operação fica em Operações; Parceiros no lugar de Instituições; sem Carteira nem Agenda.
+ * A navegação como no Conecta+ (pedido do dono, 09/12/2026: "ajuste o visual para ficar igual do conecta", com abas):
+ * a linha de abas em cima e, embaixo, a faixa com as telas da aba divididas em grupos. Cada tela é um botão (sem menus).
+ * Clientes só cadastra; Operações reúne a operação e o crédito; Documentos, os documentos, os pedidos e a aprovação;
+ * o SLA e as Metas ficam no Painel.
  */
-export const NAV: NavGrupo[] = [
+export const ABAS: NavAba[] = [
   {
-    titulo: "Painel",
-    itens: [
-      { id: "painel", label: "Painel", icon: ChartColumnIcon, arte: "painel", caminho: "/painel", prefixos: ["/painel"], modulo: "dashboard" },
+    id: "painel",
+    label: "Painel",
+    grupos: [
+      { titulo: "Painel", itens: [item("painel", "Painel", ChartColumnIcon, "painel", "/painel", "dashboard")] },
       {
-        id: "sla",
-        label: "SLA",
-        icon: GaugeIcon,
-        arte: "relatorios",
-        caminho: "/painel/sla",
-        prefixos: ["/painel/sla"],
-        modulo: "sla",
-        opcoes: [
-          { label: "Por consultor", caminho: "/painel/sla", modulo: "sla" },
-          { label: "Por processo", caminho: "/painel/sla/processos", modulo: "sla" },
-          { label: "Por etapa", caminho: "/painel/sla/etapas", modulo: "sla" },
+        titulo: "SLA",
+        itens: [
+          item("sla-consultores", "Por consultor", UsersIcon, "pessoas", "/painel/sla", "sla"),
+          item("sla-processos", "Por processo", WorkflowIcon, "fluxo", "/painel/sla/processos", "sla"),
+          item("sla-etapas", "Por etapa", GaugeIcon, "calendario", "/painel/sla/etapas", "sla"),
         ],
       },
-      { id: "metas", label: "Metas", icon: TargetIcon, arte: "investimentos", caminho: "/painel/metas", prefixos: ["/painel/metas"], modulo: "credito" },
+      { titulo: "Metas", itens: [item("metas", "Metas", TargetIcon, "investimentos", "/painel/metas", "credito")] },
     ],
   },
   {
-    titulo: "Cadastros",
-    itens: [
-      { id: "clientes", label: "Clientes", icon: UsersIcon, arte: "clientes", caminho: "/clientes", prefixos: ["/clientes"], modulo: "clientes" },
-      { id: "parceiros", label: "Parceiros", icon: HandshakeIcon, arte: "socios", caminho: "/parceiros", prefixos: ["/parceiros"], modulo: "instituicoes" },
+    id: "cadastros",
+    label: "Cadastros",
+    grupos: [
+      {
+        titulo: "Cadastros",
+        itens: [
+          item("clientes", "Clientes", UsersIcon, "pessoas", "/clientes", "clientes"),
+          item("parceiros", "Parceiros", HandshakeIcon, "maleta", "/parceiros", "instituicoes"),
+        ],
+      },
     ],
   },
   {
-    titulo: "Operações",
-    itens: [
+    id: "operacoes",
+    label: "Operações",
+    grupos: [
       {
-        id: "operacoes",
-        label: "Operações",
-        icon: FolderKanbanIcon,
-        arte: "orcamentos",
-        caminho: "/operacoes",
-        prefixos: ["/operacoes"],
-        modulo: "operacoes",
-        opcoes: [
-          { label: "Todas as operações", caminho: "/operacoes", modulo: "operacoes" },
-          { label: "Transferências", caminho: "/operacoes/transferencias", modulo: "operacoes" },
-        ],
-      },
-      { id: "funil", label: "Funil", icon: KanbanIcon, arte: "vendas", caminho: "/operacoes/funil", prefixos: ["/operacoes/funil"], modulo: "credito" },
-      { id: "propostas", label: "Propostas", icon: FileSignatureIcon, arte: "send", cor: "#0A84FF", caminho: "/operacoes/propostas", prefixos: ["/operacoes/propostas"], modulo: "credito" },
-      {
-        id: "documentos",
-        label: "Documentos",
-        icon: FileSearchIcon,
-        arte: "copy",
-        cor: "#0A84FF",
-        caminho: "/documentos",
-        prefixos: ["/documentos"],
-        modulo: "documentos",
-        opcoes: [
-          { label: "Todos os documentos", caminho: "/documentos", modulo: "documentos" },
-          { label: "Pedidos ao cliente", caminho: "/documentos/pedidos", modulo: "solicitacoes" },
-          { label: "Aprovação", caminho: "/documentos/aprovacao", modulo: "aprovacao" },
+        titulo: "Operações",
+        itens: [
+          item("operacoes", "Operações", FolderKanbanIcon, "colunas", "/operacoes", "operacoes"),
+          item("transferencias", "Transferências", ArrowRightLeftIcon, "transferir", "/operacoes/transferencias", "operacoes"),
         ],
       },
       {
-        id: "credito",
-        label: "Crédito",
-        icon: SearchCheckIcon,
-        arte: "relatorios",
-        caminho: "/operacoes/analise",
-        prefixos: ["/operacoes/analise", "/operacoes/garantias", "/operacoes/compliance"],
-        modulo: "credito",
-        opcoes: [
-          { label: "Análise de crédito", caminho: "/operacoes/analise", modulo: "credito" },
-          { label: "Garantias", caminho: "/operacoes/garantias", modulo: "credito" },
-          { label: "Compliance", caminho: "/operacoes/compliance", modulo: "compliance" },
+        titulo: "Crédito",
+        itens: [
+          item("funil", "Funil", KanbanIcon, "fluxo", "/operacoes/funil", "credito"),
+          item("propostas", "Propostas", FileSignatureIcon, "caneta", "/operacoes/propostas", "credito"),
+          item("analise", "Análise", SearchCheckIcon, "lupa-mais", "/operacoes/analise", "credito"),
+          item("garantias", "Garantias", ShieldIcon, "escudo", "/operacoes/garantias", "credito"),
+          item("compliance", "Compliance", ShieldCheckIcon, "escudo-check", "/operacoes/compliance", "compliance"),
+          item("simulador", "Simulador", CalculatorIcon, "calculadora", "/operacoes/simulador", "credito"),
         ],
       },
-      { id: "simulador", label: "Simulador", icon: CalculatorIcon, arte: "calculadora", caminho: "/operacoes/simulador", prefixos: ["/operacoes/simulador"], modulo: "credito" },
     ],
   },
   {
-    titulo: "Financeiro",
-    itens: [
+    id: "documentos",
+    label: "Documentos",
+    grupos: [
       {
-        id: "financeiro",
-        label: "Financeiro",
-        icon: WalletIcon,
-        arte: "financeiro",
-        caminho: "/financeiro",
-        prefixos: ["/financeiro"],
-        modulo: "financeiro",
-        opcoes: [
-          { label: "Visão geral", caminho: "/financeiro", modulo: "financeiro" },
-          { label: "Receitas", caminho: "/financeiro/receitas", modulo: "financeiro" },
-          { label: "Despesas", caminho: "/financeiro/despesas", modulo: "financeiro" },
-          { label: "Extrato", caminho: "/financeiro/extrato", modulo: "financeiro" },
+        titulo: "Documentos",
+        itens: [
+          item("documentos", "Documentos", FileSearchIcon, "documento", "/documentos", "documentos"),
+          item("pedidos", "Pedidos ao cliente", SendIcon, "pasta-seta", "/documentos/pedidos", "solicitacoes"),
+          item("aprovacao", "Aprovação", ClipboardCheckIcon, "prancheta-check", "/documentos/aprovacao", "aprovacao"),
         ],
       },
-      { id: "comissoes", label: "Comissões", icon: BanknoteArrowDownIcon, arte: "receber", caminho: "/financeiro/comissoes", prefixos: ["/financeiro/comissoes"], modulo: "comissoes" },
     ],
   },
   {
-    titulo: "Modelos",
-    itens: [
-      { id: "predefinicoes", label: "Predefinições", icon: LayersIcon, arte: "produtos", caminho: "/operacoes/predefinicoes", prefixos: ["/operacoes/predefinicoes"], modulo: "cadastro_documentos" },
-      { id: "tipos", label: "Documentos base", icon: ListChecksIcon, arte: "catalogo", caminho: "/documentos/cadastrados", prefixos: ["/documentos/cadastrados"], modulo: "cadastro_documentos" },
+    id: "financeiro",
+    label: "Financeiro",
+    grupos: [
+      {
+        titulo: "Lançamentos",
+        itens: [
+          item("financeiro", "Visão geral", WalletIcon, "painel", "/financeiro", "financeiro"),
+          item("receitas", "Receitas", BanknoteArrowUpIcon, "receber", "/financeiro/receitas", "financeiro"),
+          item("despesas", "Despesas", BanknoteArrowDownIcon, "pagar", "/financeiro/despesas", "financeiro"),
+          item("extrato", "Extrato", ReceiptTextIcon, "financeiro", "/financeiro/extrato", "financeiro"),
+        ],
+      },
+      { titulo: "Comissões", itens: [item("comissoes", "Comissões", HandCoinsIcon, "moedas", "/financeiro/comissoes", "comissoes")] },
+    ],
+  },
+  {
+    id: "modelos",
+    label: "Modelos",
+    grupos: [
+      {
+        titulo: "Modelos",
+        itens: [
+          item("predefinicoes", "Predefinições", LayersIcon, "layers", "/operacoes/predefinicoes", "cadastro_documentos"),
+          item("tipos", "Documentos base", ListChecksIcon, "check", "/documentos/cadastrados", "cadastro_documentos"),
+        ],
+      },
     ],
   },
 ];
 
-/** Todas as telas, na ordem da faixa: a primeira liberada é a de entrada. */
-export const TODAS = NAV.flatMap((g) => g.itens.flatMap((i) => [i, ...(i.opcoes ?? [])]));
+/** Todas as telas, na ordem das abas: a primeira liberada é a de entrada. */
+export const TODAS: NavItem[] = ABAS.flatMap((a) => a.grupos.flatMap((g) => g.itens));
 
-/** A ferramenta acesa: a de prefixo mais longo que bate com o endereço. */
-export function itemAtual(caminho: string): NavItem | undefined {
-  let melhor: NavItem | undefined;
+/** A ferramenta acesa e a aba dela: a de prefixo mais longo que bate com o endereço. */
+export function itemAtual(caminho: string): { aba: NavAba; item: NavItem } | undefined {
+  let melhor: { aba: NavAba; item: NavItem } | undefined;
   let tamanho = -1;
-  for (const g of NAV) {
-    for (const i of g.itens) {
-      for (const p of i.prefixos) {
-        if ((caminho === p || caminho.startsWith(`${p}/`)) && p.length > tamanho) {
-          melhor = i;
-          tamanho = p.length;
+  for (const aba of ABAS) {
+    for (const g of aba.grupos) {
+      for (const i of g.itens) {
+        for (const p of i.prefixos) {
+          if ((caminho === p || caminho.startsWith(`${p}/`)) && p.length > tamanho) {
+            melhor = { aba, item: i };
+            tamanho = p.length;
+          }
         }
       }
     }

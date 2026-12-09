@@ -183,6 +183,7 @@ function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: (
     perfil_acesso_id: usuario?.perfil_acesso_id ? String(usuario.perfil_acesso_id) : "",
     ativo: usuario?.ativo ?? true,
     trocar_senha: true,
+    repasse_pct: usuario?.repasse_pct ? String(usuario.repasse_pct).replace(".", ",") : "",
   });
   const [senha, setSenha] = useState({ atual: "", nova: "", repetir: "" });
   const [erro, setErro] = useState("");
@@ -192,9 +193,11 @@ function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: (
       if (proprio) {
         await api("/sessao/perfil", { metodo: "PUT", corpo: { nome: dados.nome, email: dados.email } });
         if (senha.nova) await api("/sessao/senha", { metodo: "PUT", corpo: { senha_atual: senha.atual, nova_senha: senha.nova } });
+        // O administrador também é consultor: o repasse dele vai pelo cadastro de usuários.
+        if (eu.admin && usuario) await api(`/usuarios/${usuario.id}`, { metodo: "PUT", corpo: { ...dados, perfil_acesso_id: dados.perfil_acesso_id ? Number(dados.perfil_acesso_id) : null, repasse_pct: dados.repasse_pct.replace(",", ".") } });
         return;
       }
-      const corpo = { ...dados, perfil_acesso_id: dados.perfil_acesso_id ? Number(dados.perfil_acesso_id) : null };
+      const corpo = { ...dados, perfil_acesso_id: dados.perfil_acesso_id ? Number(dados.perfil_acesso_id) : null, repasse_pct: dados.repasse_pct.replace(",", ".") };
       if (!usuario) {
         await api("/usuarios", { corpo: { ...corpo, senha: senha.nova } });
         return;
@@ -290,6 +293,11 @@ function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: (
                 </FormField>
               )}
             </>
+          )}
+          {eu.admin && (
+            <FormField label="Repasse da comissão (%)" htmlFor="us-repasse" help="A parte da comissão do parceiro que vai para esta pessoa quando ela é a consultora da operação.">
+              <Input id="us-repasse" inputMode="decimal" value={dados.repasse_pct} onChange={(e) => setDados((d) => ({ ...d, repasse_pct: e.target.value }))} placeholder="Ex.: 30" />
+            </FormField>
           )}
         </FormSection>
       </div>

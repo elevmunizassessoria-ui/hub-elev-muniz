@@ -20,17 +20,17 @@ import { useMigalhas } from "@/app/migalhas";
 import { usePode } from "@/app/sessao";
 import { api } from "@/lib/api";
 import { dinheiro, normalizar } from "@/lib/formato";
-import { useCredito, type Parceiro } from "@/features/credito/dados";
+import { indicadoresDoParceiro, usePropostas, type Parceiro } from "@/features/credito/dados";
 
 type Situacao = "ativos" | "inativos" | "todos";
-type Linha = Parceiro & ReturnType<ReturnType<typeof useCredito>["indicadores"]>;
+type Linha = Parceiro & ReturnType<ReturnType<typeof indicadoresDoParceiro>>;
 
 const pct = (v: number | null) => (v === null ? "—" : `${v}%`);
 
 /**
  * Parceiros (no lugar de Instituições, pedido do dono em 16/11/2026): os bancos e financeiras com quem a
  * empresa trabalha, o contato de cada um e os indicadores (propostas, aprovação, volume, liberado e comissão).
- * O cadastro grava no banco; os indicadores saem das propostas (que ainda não têm tabela própria).
+ * O cadastro grava no banco; os indicadores saem das propostas (Operações › Propostas) feitas para cada um.
  */
 export function ParceirosView() {
   useMigalhas([{ label: "Parceiros" }]);
@@ -43,9 +43,10 @@ export function ParceirosView() {
   const [form, setForm] = useState<{ parceiro: Parceiro | null } | null>(null);
   const [excluir, setExcluir] = useState<Parceiro | null>(null);
   const consulta = useQuery({ queryKey: ["parceiros"], queryFn: () => api<{ parceiros: Parceiro[]; tipos: string[] }>("/parceiros") });
-  const { indicadores } = useCredito();
+  const { data: propostas = [] } = usePropostas();
+  const indicadores = useMemo(() => indicadoresDoParceiro(propostas), [propostas]);
 
-  const todos: Linha[] = useMemo(() => (consulta.data?.parceiros ?? []).map((p) => ({ ...p, ...indicadores(p.nome) })), [consulta.data, indicadores]);
+  const todos: Linha[] = useMemo(() => (consulta.data?.parceiros ?? []).map((p) => ({ ...p, ...indicadores(p.id) })), [consulta.data, indicadores]);
   const filtrados = useMemo(() => {
     const termo = normalizar(busca.trim());
     return todos.filter((p) => {

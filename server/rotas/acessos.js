@@ -33,7 +33,14 @@ async function lerDadosUsuario(req, atual) {
   // Só um administrador cria ou mexe em administradores.
   if ((admin || atual?.admin) && !req.usuario.admin) falha(403, 'Só um administrador pode dar ou tirar acesso de administrador.');
   const ativo = req.body.ativo === undefined ? true : bool(req.body.ativo);
-  return { nome, email, admin, perfil: admin ? null : perfil, ativo };
+  // O % da comissão que vai para o consultor (só o administrador muda; os demais mantêm o que está).
+  let repasse = Number(atual?.repasse_pct ?? 0);
+  if (req.usuario.admin && req.body.repasse_pct !== undefined && req.body.repasse_pct !== '') {
+    repasse = Number(String(req.body.repasse_pct).replace(',', '.'));
+    if (!Number.isFinite(repasse) || repasse < 0 || repasse > 100) falha(400, 'Repasse da comissão: de 0 a 100%.');
+    repasse = Math.round(repasse * 100) / 100;
+  }
+  return { nome, email, admin, perfil: admin ? null : perfil, ativo, repasse };
 }
 
 async function restaAdminAtivo(semId) {
@@ -45,8 +52,8 @@ rotas.post('/usuarios', exigir('acessos', 'editar'), async (req, res) => {
   validarSenha(req.body.senha);
   const t = agora();
   const { lastInsertRowid } = await executar(
-    'insert into usuarios (nome, email, senha_hash, admin, perfil_acesso_id, ativo, trocar_senha, criado_em, atualizado_em) values (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    d.nome, d.email, gerarHashSenha(req.body.senha), d.admin ? 1 : 0, d.perfil, d.ativo ? 1 : 0, bool(req.body.trocar_senha) ? 1 : 0, t, t,
+    'insert into usuarios (nome, email, senha_hash, admin, perfil_acesso_id, ativo, trocar_senha, repasse_pct, criado_em, atualizado_em) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    d.nome, d.email, gerarHashSenha(req.body.senha), d.admin ? 1 : 0, d.perfil, d.ativo ? 1 : 0, bool(req.body.trocar_senha) ? 1 : 0, d.repasse, t, t,
   );
   res.json({ usuario: await usuarioPublico(await um('select * from usuarios where id = ?', lastInsertRowid)) });
 });
@@ -60,8 +67,8 @@ rotas.put('/usuarios/:id', exigir('acessos', 'editar'), async (req, res) => {
   if (proprio && !req.usuario.admin && d.perfil !== atual.perfil_acesso_id) falha(400, 'Você não pode trocar o seu próprio perfil de acesso.');
   if (atual.admin && (!d.admin || !d.ativo) && !(await restaAdminAtivo(atual.id))) falha(400, 'O sistema precisa de pelo menos um administrador ativo.');
   await executar(
-    'update usuarios set nome = ?, email = ?, admin = ?, perfil_acesso_id = ?, ativo = ?, atualizado_em = ? where id = ?',
-    d.nome, d.email, d.admin ? 1 : 0, d.perfil, d.ativo ? 1 : 0, agora(), atual.id,
+    'update usuarios set nome = ?, email = ?, admin = ?, perfil_acesso_id = ?, ativo = ?, repasse_pct = ?, atualizado_em = ? where id = ?',
+    d.nome, d.email, d.admin ? 1 : 0, d.perfil, d.ativo ? 1 : 0, d.repasse, agora(), atual.id,
   );
   res.json({ usuario: await usuarioPublico(await um('select * from usuarios where id = ?', atual.id)) });
 });

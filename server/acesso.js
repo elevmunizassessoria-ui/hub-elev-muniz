@@ -54,6 +54,7 @@ export async function usuarioPublico(u) {
     perfil_acesso_nome: u.admin ? 'Administrador' : (perfil?.nome ?? 'Sem perfil'),
     ultimo_acesso_em: u.ultimo_acesso_em,
     criado_em: u.criado_em,
+    repasse_pct: Number(u.repasse_pct ?? 0),
     permissoes,
   };
 }

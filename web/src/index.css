@@ -1743,3 +1743,149 @@ html:root .glass {
 .ic-arte .m2 {
   fill: var(--ic-m2);
 }
+
+/*
+ * Padrão visual do Conecta+ (pedido do dono, 2026-12-09: "ajuste o visual para ficar igual do conecta").
+ * O Conecta (01. Conecta Oficial) segue o Axyn One desde 23/11/2026 (docs/design/VISUAL-AXYN-ONE.md de lá):
+ * página cinza #ECECEF, barras brancas com a linha fina, texto #262626/#363636, abas de 30 px, faixa de 94 px com os
+ * ícones de app claros (desenho grafite; azul na tela aberta), lista zebrada numa caixa branca e a barra de status.
+ * Os tokens --pz-* são os do Conecta (copiados do bloco claro e do tema-escuro.css dele).
+ * No fim do arquivo e com `html:root`, para vencer os blocos de cima (inclusive o do Prezyn).
+ */
+@theme inline {
+  --color-pz-titulo: var(--pz-titulo);
+  --color-pz-abas: var(--pz-abas);
+  --color-pz-ferr: var(--pz-ferr);
+  --color-pz-linha: var(--pz-linha);
+  --color-pz-sep: var(--pz-sep);
+  --color-pz-sep-barra: var(--pz-sep-barra);
+  --color-pz-t1: var(--pz-t1);
+  --color-pz-t2: var(--pz-t2);
+  --color-pz-t3: var(--pz-t3);
+  --color-pz-vidro: var(--pz-vidro);
+  --color-pz-passar: var(--pz-passar);
+  --color-pz-escolhido: var(--pz-escolhido);
+  --color-pz-clicado: var(--pz-clicado);
+  --color-pz-botao: var(--pz-botao);
+  --color-pz-botao-c: var(--pz-botao-c);
+  --color-pz-sel: var(--pz-sel);
+  --color-pz-impar: var(--pz-impar);
+  --color-pz-par: var(--pz-par);
+  --color-pz-mouse: var(--pz-mouse);
+  --color-pz-cab: var(--pz-cab);
+  --color-pz-col: var(--pz-col);
+  --color-pz-cab-linha: var(--pz-cab-linha);
+  --color-pz-marcada: var(--pz-marcada);
+  --color-pz-marcada-mouse: var(--pz-marcada-mouse);
+  --color-pz-verde: var(--pz-verde);
+  --color-pz-verde-t: var(--pz-verde-t);
+  --color-pz-laranja: var(--pz-laranja);
+  --color-pz-laranja-t: var(--pz-laranja-t);
+  --color-pz-vermelho: var(--pz-vermelho);
+  --color-pz-vermelho-t: var(--pz-vermelho-t);
+  --shadow-pz: var(--pz-sombra);
+  --shadow-pz-vidro: var(--pz-vidro-sombra);
+  --shadow-pz-pop: var(--pz-pop-sombra);
+  --shadow-pz-foco: var(--pz-foco);
+}
+
+html:root:not(.dark) {
+  --background: #ececef;
+  --canvas: #ececef;
+  --foreground: #262626;
+  --card-foreground: #262626;
+  --popover-foreground: #262626;
+  --secondary: #ebebeb;
+  --secondary-foreground: #262626;
+  --muted: #ebebeb;
+  --muted-foreground: #666666;
+  --accent: #ebebeb;
+  --accent-foreground: #262626;
+  --border: #e0e0e0;
+  --input: #e6e6e6;
+  --destructive: #ff383c;
+  --primary-text: #0069f9;
+  --primary-ink: #0069f9;
+  --glass: #ffffff;
+  --tab-bar: #ffffff;
+  --linha-barra: rgb(0 0 0 / 9%);
+  --money-in-text: #147530;
+  --money-out-text: #c4161c;
+
+  --pz-titulo: #ffffff;
+  --pz-abas: #ffffff;
+  --pz-ferr: #ffffff;
+  --pz-linha: rgb(0 0 0 / 9%);
+  --pz-sep: rgb(0 0 0 / 14%);
+  --pz-sep-barra: rgb(0 0 0 / 5%);
+  --pz-t1: #363636;
+  --pz-t2: #666666;
+  --pz-t3: #b2b2b2;
+  --pz-vidro: rgb(255 255 255 / 86%);
+  --pz-vidro-sombra: inset 0 0 0 0.5px rgb(255 255 255 / 90%), 0 0 0 0.5px rgb(0 0 0 / 9%), 0 1px 2px rgb(0 0 0 / 9%), 0 4px 10px -2px rgb(0 0 0 / 8%);
+  --pz-escolhido: rgb(0 0 0 / 7%);
+  --pz-clicado: rgb(0 0 0 / 15%);
+  --pz-passar: rgb(0 0 0 / 3%);
+  --pz-foco: 0 0 0 3.5px rgb(0 136 255 / 50%);
+  --pz-botao: rgb(0 0 0 / 8%);
+  --pz-botao-c: rgb(0 0 0 / 16%);
+  --pz-sel: #0088ff;
+  --pz-impar: #ffffff;
+  --pz-par: #f5f5f7;
+  --pz-mouse: #ebebed;
+  --pz-cab: #f7f7f7;
+  --pz-col: #e4e4e7;
+  --pz-cab-linha: #d2d2d5;
+  --pz-marcada: #e3e3e3;
+  --pz-marcada-mouse: #d9d9d9;
+  --pz-verde: #34c759;
+  --pz-verde-t: #248a3d;
+  --pz-laranja: #ff8d28;
+  --pz-laranja-t: #a85800;
+  --pz-vermelho: #ff383c;
+  --pz-vermelho-t: #d70015;
+  --pz-pop-sombra: 0 0 0 0.5px rgb(0 0 0 / 12%), inset 0 0 0 1px rgb(255 255 255 / 55%), inset 0 1px 0.5px rgb(255 255 255 / 90%), 0 18px 46px rgb(0 0 0 / 25%);
+  --pz-sombra: 0 0 0 0.5px rgb(0 0 0 / 12%), 0 2px 8px rgb(0 0 0 / 6%);
+  /* Ícones da faixa sem desenho: cartão claro com o traço grafite (o Conecta de 01/12/2026). */
+  --ic-cartao: linear-gradient(to bottom, #f1f1f4, #e6e6ea);
+  --ic-traco: #48484a;
+}
+
+html:root.dark {
+  --pz-titulo: #161616;
+  --pz-abas: #161616;
+  --pz-ferr: #161616;
+  --pz-linha: rgb(255 255 255 / 10%);
+  --pz-sep: rgb(255 255 255 / 12%);
+  --pz-sep-barra: rgb(255 255 255 / 5%);
+  --pz-t1: #ffffff;
+  --pz-t2: rgb(255 255 255 / 55%);
+  --pz-t3: #575757;
+  --pz-vidro: rgb(255 255 255 / 10%);
+  --pz-vidro-sombra: inset 0 1px 0 rgb(255 255 255 / 14%), 0 0 0 0.5px rgb(255 255 255 / 14%), 0 1px 3px rgb(0 0 0 / 45%);
+  --pz-escolhido: rgb(255 255 255 / 8%);
+  --pz-clicado: rgb(255 255 255 / 14%);
+  --pz-passar: rgb(255 255 255 / 4%);
+  --pz-foco: 0 0 0 3.5px rgb(0 145 255 / 50%);
+  --pz-botao: rgb(255 255 255 / 7%);
+  --pz-botao-c: rgb(255 255 255 / 16%);
+  --pz-sel: #0091ff;
+  --pz-impar: #1f1f1f;
+  --pz-par: #242424;
+  --pz-mouse: #2e2e2e;
+  --pz-cab: #242424;
+  --pz-col: rgb(255 255 255 / 8%);
+  --pz-cab-linha: rgb(255 255 255 / 12%);
+  --pz-marcada: #3d3d3d;
+  --pz-marcada-mouse: #464646;
+  --pz-verde: #30d158;
+  --pz-verde-t: #30d158;
+  --pz-laranja: #ff9230;
+  --pz-laranja-t: #ff9230;
+  --pz-vermelho: #ff4245;
+  --pz-vermelho-t: #ff6961;
+  --pz-pop-sombra: 0 0 0 0.5px rgb(0 0 0 / 80%), inset 0 0 0 1px rgb(255 255 255 / 12%), 0 18px 48px rgb(0 0 0 / 50%);
+  --pz-sombra: 0 0 0 0.5px rgb(255 255 255 / 8%), 0 4px 14px rgb(0 0 0 / 40%);
+  --ic-cartao: linear-gradient(to bottom, #2d2d2d, #232323);
+  --ic-traco: #ffffff;
+}

@@ -14,6 +14,7 @@ export interface Usuario {
   perfil_acesso_nome: string;
   ultimo_acesso_em: string | null;
   criado_em: string;
+  repasse_pct: number;
   permissoes: Partial<Record<Modulo, Nivel>>;
 }
 

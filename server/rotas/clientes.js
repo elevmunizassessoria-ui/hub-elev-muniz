@@ -27,7 +27,7 @@ function lerCliente(req) {
 }
 
 // Quem não é administrador vê os clientes das suas operações e os que ele mesmo cadastrou.
-async function veCliente(usuario, c) {
+export async function veCliente(usuario, c) {
   if (usuario.admin || c.criado_por_id === usuario.id) return true;
   return !!(await um('select id from operacoes where cliente_id = ? and consultor_id = ? limit 1', c.id, usuario.id));
 }

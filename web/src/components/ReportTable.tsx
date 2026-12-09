@@ -27,7 +27,8 @@ import { STATUS_SELECTION_ID } from "./StatsLine";
 
 export const REPORT_TABLE = "w-full border-separate border-spacing-0 text-sm";
 /** The header's cell: the grey band, 12 px grey, a line under it (kept while it sticks). */
-export const REPORT_HEAD = "bg-muted px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]";
+export const REPORT_HEAD =
+  "bg-muted px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] lg:bg-pz-cab lg:py-2 lg:text-[13px] lg:leading-[18px] lg:text-pz-t2 lg:shadow-[inset_-1px_0_0_var(--pz-col),inset_0_-1px_0_var(--pz-cab-linha)]";
 /**
  * A row: striped, no line between rows, grey under the mouse. Below 1024 px
  * one `bg-card`, one `bg-background`; from 1024 px the even one is #F7F7F7
@@ -36,9 +37,9 @@ export const REPORT_HEAD = "bg-muted px-3 py-2.5 text-left text-xs font-semibold
  * after it). A row in a state beats the stripe with `!bg-…` (`ROW_OVERDUE`).
  */
 export const REPORT_ROW =
-  "odd:bg-card even:bg-background hover:bg-muted lg:even:bg-muted/50 lg:hover:bg-muted lg:dark:even:bg-background lg:dark:hover:bg-muted";
+  "odd:bg-card even:bg-background hover:bg-muted lg:odd:bg-pz-impar lg:even:bg-pz-par lg:hover:bg-pz-mouse";
 /** A cell: 14 px, one line (what does not fit is cut, never spilt into the next column). */
-export const REPORT_CELL = "h-10 overflow-hidden px-3 py-1.5 text-ellipsis whitespace-nowrap text-foreground";
+export const REPORT_CELL = "h-10 overflow-hidden px-3 py-1.5 text-ellipsis whitespace-nowrap text-foreground lg:h-[30px] lg:py-1 lg:text-[13px] lg:leading-[18px]";
 /** The row of something overdue (its own colour over the stripe). */
 export const ROW_OVERDUE = "!bg-red-50/70 hover:!bg-red-100/60 dark:!bg-destructive/[0.07] dark:hover:!bg-destructive/[0.12]";
 /** The row chosen (open beside, picked). */
@@ -51,7 +52,7 @@ export const ROW_SELECTED = "!bg-primary/[0.08] hover:!bg-primary/[0.12]";
 export const ROW_ACTION =
   "inline-grid size-7 shrink-0 place-items-center rounded-full bg-ios-fill-4 text-foreground/70 outline-none transition-colors hover:bg-ios-fill-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:stroke-2";
 /** A row ticked in the select column: a plain grey over the stripes, as iOS's lists (no colour on the row). */
-const ROW_PICKED = "!bg-ios-gray-5 hover:!bg-ios-gray-4";
+const ROW_PICKED = "!bg-ios-gray-5 hover:!bg-ios-gray-4 lg:!bg-pz-marcada lg:hover:!bg-pz-marcada-mouse";
 /** The select column's box: 16 px, in the accent when on. */
 const CHECK = "size-4 cursor-pointer rounded accent-primary align-middle";
 /** The colour of each action: on the symbol only, the same in every row; the button keeps its soft grey. */
@@ -245,7 +246,7 @@ export function ReportTable<T>({ columns, rows, rowKey, onOpen, openLabel, rowCl
 
   return (
     // The container its columns measure themselves by (`HIDE`, the wide widths).
-    <div ref={box} className={cn("@container min-h-0 border-y bg-background lg:flex-1 lg:overflow-auto lg:[scrollbar-width:none]", className)}>
+    <div ref={box} className={cn("@container min-h-0 border-y bg-background lg:mx-[18px] lg:mt-3.5 lg:mb-4 lg:flex-initial lg:overflow-auto lg:rounded-xl lg:border-0 lg:bg-card lg:shadow-pz lg:[scrollbar-width:none]", className)}>
       <table aria-label={label} className={cn(REPORT_TABLE, "table-fixed")}>
         <colgroup>
           <col className={cn("w-10", HIDE.lg.col)} />
@@ -280,13 +281,7 @@ export function ReportTable<T>({ columns, rows, rowKey, onOpen, openLabel, rowCl
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length + 1} className="bg-card">
-                {empty}
-              </td>
-            </tr>
-          ) : (
+          {rows.length === 0 ? null : (
             rows.map((row) => (
               <tr
                 key={rowKey(row)}
@@ -338,6 +333,8 @@ export function ReportTable<T>({ columns, rows, rowKey, onOpen, openLabel, rowCl
           </tfoot>
         )}
       </table>
+      {/* O vazio fora da tabela: numa linha com colSpan, as colunas escondidas viravam uma coluna fantasma. */}
+      {rows.length === 0 && <div className="bg-card">{empty}</div>}
       {slot &&
         chosen.length > 0 &&
         createPortal(

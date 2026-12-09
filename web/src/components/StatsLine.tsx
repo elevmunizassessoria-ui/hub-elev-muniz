@@ -36,7 +36,7 @@ export function StatusBar() {
   return (
     // Hidden while both of its places are empty.
     // With rows selected on a shorter bar (below 1536 px) their sum takes the counts' place: the page's sums always show.
-    <footer className="hidden h-10 shrink-0 items-center gap-4 border-t bg-card px-5 text-[13px] has-[>div>*]:flex max-2xl:has-[#status-bar-selection>*]:[&_section>span]:hidden">
+    <footer className="hidden h-10 shrink-0 items-center gap-4 border-t border-pz-linha bg-pz-titulo px-5 text-[13px] has-[>div>*]:flex max-2xl:has-[#status-bar-selection>*]:[&_section>span]:hidden">
       <div id={STATUS_BAR_ID} className="flex min-w-0 items-center overflow-hidden empty:hidden" />
       <div id={STATUS_SELECTION_ID} className="flex shrink-0 items-center empty:hidden" />
       <div id={STATUS_PAGER_ID} className="ml-auto flex shrink-0 items-center empty:hidden" />

@@ -1,81 +1,99 @@
-import { FileSignatureIcon } from "lucide-react";
+import { useState } from "react";
+import { FileSignatureIcon, PlusIcon } from "lucide-react";
 
-import { StatusPill, type StatusTone } from "@/components/StatusPill";
 import { navegar } from "@/app/rotas";
+import { usePode } from "@/app/sessao";
 import { dataBR, dinheiro } from "@/lib/formato";
-import { FUNIL_ETAPAS, useCredito } from "./dados";
-
-const TOM: Record<string, StatusTone> = {
-  "Em análise": "andamento", Aprovada: "concluido", Recusada: "negativo", Contraproposta: "aguardando", Rascunho: "neutro",
-  Vigente: "concluido", "Vence em breve": "aguardando", Vencida: "negativo", "Em avaliação": "andamento",
-  "Em dia": "concluido", "Em atraso": "negativo", Quitado: "neutro", Renegociado: "aguardando",
-  "A receber": "aguardando", Recebida: "andamento", Repassada: "concluido",
-};
-const pct = (v: number) => `${String(v).replace(".", ",")}%`;
+import { NOME_SITUACAO, pct, propostaPrincipal, useComissoes, useGarantias, usePropostas } from "./dados";
+import { Pill, PropostaForm } from "./telas";
 
 /**
  * Tudo do crédito de uma operação, na tela dela (pedido do dono, 16/11/2026: "tudo deve ficar nessa parte"):
- * a proposta e o parceiro, a etapa no funil, a garantia, o contrato e a comissão.
+ * a proposta da vez e as outras, a garantia e a comissão. Dados do banco (09/12/2026).
  */
 export function CreditoDaOperacao({ operacaoId }: { operacaoId: number }) {
-  const D = useCredito();
-  const proposta = D.PROPOSTAS.find((p) => p.operacao_id === operacaoId);
-  if (D.carregando || !proposta) return null;
-  const funil = D.FUNIL.find((f) => f.operacao_id === operacaoId);
-  const garantia = D.GARANTIAS.find((g) => g.operacao_id === operacaoId);
-  const contrato = D.CONTRATOS.find((c) => c.operacao_id === operacaoId);
-  const comissao = D.COMISSOES.find((c) => c.operacao_id === operacaoId);
+  const { data: propostas = [], isLoading } = usePropostas();
+  const { data: g } = useGarantias();
+  const { data: comissoes = [] } = useComissoes();
+  const editar = usePode("credito", "editar");
+  const [nova, setNova] = useState(false);
+  if (isLoading) return null;
+
+  const daOperacao = propostas.filter((p) => p.operacao_id === operacaoId);
+  const proposta = propostaPrincipal(daOperacao);
+  const outras = daOperacao.filter((p) => p !== proposta);
+  const garantia = g?.garantias.find((x) => x.operacao_id === operacaoId);
+  const comissao = proposta ? comissoes.find((c) => c.proposta_id === proposta.id) : undefined;
+  if (!proposta && !editar) return null;
 
   return (
     <section aria-label="Crédito da operação" className="overflow-hidden rounded-xl bg-card">
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
         <FileSignatureIcon className="size-4 text-muted-foreground" />
         <h2 className="text-sm font-semibold">Crédito da operação</h2>
-        <span className="text-sm text-muted-foreground">
-          {proposta.codigo} · {proposta.produto}
+        {proposta && (
+          <span className="text-sm text-muted-foreground">
+            {proposta.codigo}
+            {proposta.produto && ` · ${proposta.produto}`}
+          </span>
+        )}
+        <span className="ml-auto flex items-center gap-3">
+          {editar && (
+            <button type="button" onClick={() => setNova(true)} className="flex items-center gap-1 text-sm text-primary-text outline-none hover:underline focus-visible:underline">
+              <PlusIcon className="size-3.5" /> Nova proposta
+            </button>
+          )}
+          {proposta && (
+            <button type="button" onClick={() => navegar("/operacoes/propostas")} className="text-sm text-primary-text outline-none hover:underline focus-visible:underline">
+              Ver todas as propostas
+            </button>
+          )}
         </span>
-        {funil && <StatusPill tone="andamento">{FUNIL_ETAPAS[funil.etapa]}</StatusPill>}
-        <button type="button" onClick={() => navegar("/operacoes/propostas")} className="ml-auto text-sm text-primary-text outline-none hover:underline focus-visible:underline">
-          Ver todas as propostas
-        </button>
       </header>
-      <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
-        <Parte titulo="Proposta" situacao={proposta.situacao}>
-          <Dado rotulo="Parceiro" valor={proposta.banco} />
-          <Dado rotulo="Valor" valor={dinheiro(proposta.valor)} forte />
-          <Dado rotulo="Taxa e prazo" valor={`${pct(proposta.taxa)} a.m. · ${proposta.prazo}x`} />
-          <Dado rotulo="Enviada em" valor={dataBR(proposta.enviada)} />
-        </Parte>
-        <Parte titulo="Garantia" situacao={garantia?.situacao} vazio="Sem garantia registrada">
-          {garantia && (
-            <>
-              <Dado rotulo="Tipo" valor={garantia.tipo} />
-              <Dado rotulo="Descrição" valor={garantia.descricao} />
-              <Dado rotulo="Valor avaliado" valor={dinheiro(garantia.valor)} forte />
-              <Dado rotulo="Laudo vence" valor={dataBR(garantia.vence)} />
-            </>
-          )}
-        </Parte>
-        <Parte titulo="Contrato" situacao={contrato?.situacao} vazio="Ainda sem contrato">
-          {contrato && (
-            <>
-              <Dado rotulo="Liberado" valor={dinheiro(contrato.liberado)} forte />
-              <Dado rotulo="Saldo devedor" valor={dinheiro(contrato.saldo)} />
-              <Dado rotulo="Parcelas pagas" valor={`${contrato.pagas} de ${contrato.total}`} />
-              <Dado rotulo="Próximo vencimento" valor={dataBR(contrato.proximo)} />
-            </>
-          )}
-        </Parte>
-        <Parte titulo="Comissão" situacao={comissao?.situacao} vazio="Sai quando o crédito é liberado">
-          {comissao && (
-            <>
-              <Dado rotulo="Comissão" valor={`${dinheiro(comissao.comissao)} (${pct(comissao.percentual)})`} forte />
-              <Dado rotulo="Repasse ao consultor" valor={dinheiro(comissao.repasse)} />
-              <Dado rotulo="Previsão" valor={dataBR(comissao.previsao)} />
-            </>
-          )}
-        </Parte>
-      </div>
+      {proposta ? (
+        <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-3">
+          <Parte titulo="Proposta" situacao={NOME_SITUACAO[proposta.situacao]}>
+            <Dado rotulo="Parceiro" valor={proposta.parceiro_nome} />
+            <Dado rotulo={proposta.situacao === "liberada" ? "Liberado" : "Valor"} valor={dinheiro(proposta.valor_liberado_centavos ?? proposta.valor_centavos)} forte />
+            <Dado rotulo="Taxa e prazo" valor={`${pct(proposta.taxa_mensal)} a.m. · ${proposta.prazo_meses ? `${proposta.prazo_meses}x` : "—"}`} />
+            <Dado rotulo={proposta.liberada_em ? "Liberada em" : "Enviada em"} valor={dataBR(proposta.liberada_em ?? proposta.enviada_em)} />
+          </Parte>
+          <Parte titulo="Garantia" situacao={garantia?.situacao_exibida} vazio="Sem garantia registrada">
+            {garantia && (
+              <>
+                <Dado rotulo="Tipo" valor={garantia.tipo} />
+                <Dado rotulo="Descrição" valor={garantia.descricao} />
+                <Dado rotulo="Valor avaliado" valor={dinheiro(garantia.valor_centavos)} forte />
+                <Dado rotulo="Laudo vence" valor={dataBR(garantia.laudo_vence)} />
+              </>
+            )}
+          </Parte>
+          <Parte titulo="Comissão" situacao={comissao?.situacao} vazio="Sai quando o crédito é liberado">
+            {comissao && (
+              <>
+                <Dado rotulo="Comissão" valor={`${dinheiro(comissao.valor_centavos)} (${pct(comissao.percentual)})`} forte />
+                <Dado rotulo="Repasse ao consultor" valor={`${dinheiro(comissao.repasse_centavos)} (${pct(comissao.repasse_pct)})`} />
+                <Dado rotulo="Previsão" valor={dataBR(comissao.previsao)} />
+              </>
+            )}
+          </Parte>
+        </div>
+      ) : (
+        <p className="px-4 py-3 text-sm text-muted-foreground">Nenhuma proposta para esta operação ainda.</p>
+      )}
+      {outras.length > 0 && (
+        <ul className="border-t px-4 py-2 text-sm">
+          {outras.map((p) => (
+            <li key={p.id} className="flex items-center gap-2 py-1">
+              <span className="text-muted-foreground">{p.codigo}</span>
+              <span className="truncate">{p.parceiro_nome}</span>
+              <span className="tabular-nums">{dinheiro(p.valor_centavos)}</span>
+              <span className="ml-auto"><Pill t={NOME_SITUACAO[p.situacao]} /></span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {nova && <PropostaForm proposta={null} operacaoId={operacaoId} onClose={() => setNova(false)} />}
     </section>
   );
 }
@@ -85,7 +103,7 @@ function Parte({ titulo, situacao, vazio, children }: { titulo: string; situacao
     <div className="flex min-w-0 flex-col gap-2 bg-card p-4">
       <p className="flex items-center justify-between gap-2 text-[13px] font-semibold">
         {titulo}
-        {situacao && <StatusPill tone={TOM[situacao] ?? "neutro"}>{situacao}</StatusPill>}
+        {situacao && <Pill t={situacao} />}
       </p>
       {children ?? <p className="text-sm text-muted-foreground">{vazio}</p>}
     </div>

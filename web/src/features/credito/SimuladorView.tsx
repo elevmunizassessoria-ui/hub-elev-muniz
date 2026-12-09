@@ -67,8 +67,8 @@ export function SimuladorView() {
       <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:p-5">
         <section className="flex flex-col gap-3 self-start rounded-[14px] bg-card p-4">
           <h2 className="text-[15px] font-semibold">Condições</h2>
-          <FormField label="Produto (fictício)">
-            <Escolha value={produto} onChange={escolherProduto} vazio="Sem produto" options={PRODUTOS.map((x, i) => ({ value: String(i), label: `${x.nome} · ${x.banco}` }))} />
+          <FormField label="Produto">
+            <Escolha value={produto} onChange={escolherProduto} vazio="Sem produto" options={PRODUTOS.map((x, i) => ({ value: String(i), label: x.nome }))} />
           </FormField>
           <FormField label="Valor (R$)" htmlFor="si-valor">
             <Input id="si-valor" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />

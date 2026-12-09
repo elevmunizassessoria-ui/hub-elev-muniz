@@ -4,13 +4,14 @@ import { PcToaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AcessoRestrito } from "@/components/AcessoRestrito";
 import { Carregando } from "@/components/Carregando";
-import { AppTabs, FaixaSelecao } from "@/app/AppTabs";
+import { AppTabs } from "@/app/AppTabs";
 import { TODAS } from "@/app/nav";
 import { navegar, useRota } from "@/app/rotas";
 import { pode, useSessao } from "@/app/sessao";
 import { StatusBar } from "@/components/StatsLine";
 import { useApplyTheme } from "@/app/theme";
 import { TitleBar } from "@/app/TitleBar";
+import { BarraDeStatus } from "@/app/BarraDeStatus";
 import { AprovacaoView } from "@/features/aprovacao/AprovacaoView";
 import { DocumentosGeralView } from "@/features/documentos/DocumentosGeralView";
 import { FinanceiroView } from "@/features/financeiro/FinanceiroView";
@@ -74,11 +75,12 @@ function Casca() {
   return (
     <div className="flex h-full flex-col">
       <TitleBar />
-      {naConfig ? <FaixaSelecao /> : <AppTabs />}
+      <AppTabs semFaixa={naConfig} />
       <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <Telas />
       </main>
       <StatusBar />
+      <BarraDeStatus />
     </div>
   );
 }

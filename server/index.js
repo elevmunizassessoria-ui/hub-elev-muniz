@@ -4,6 +4,7 @@
 // Banco: DATABASE_URL (ex.: o Postgres do Supabase); sem ela, um Postgres local de teste (PGlite)
 // gravado em dados/pg. Arquivos: pasta dados/Clientes, ou o Storage do Supabase se SUPABASE_URL e
 // SUPABASE_SERVICE_ROLE_KEY estiverem definidas.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,7 @@ import express from 'express';
 import { criarApp } from './app.js';
 import { configurarArmazenamento } from './arquivos.js';
 import { conectarBanco } from './banco.js';
+import { definirSegredo } from './seguranca.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pastaDados = process.env.HUB_DADOS || path.join(raiz, 'dados');
@@ -40,6 +42,18 @@ if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
   configurarArmazenamento({ tipo: 'supabase', url: process.env.SUPABASE_URL, chaveServico: process.env.SUPABASE_SERVICE_ROLE_KEY });
 } else {
   configurarArmazenamento({ tipo: 'local', pasta: path.join(pastaDados, 'Clientes') });
+}
+
+// Sem HUB_SEGREDO: um segredo guardado na pasta de dados (dados/ fica fora do git), para o login não cair a cada
+// reinício do servidor local.
+if (!process.env.HUB_SEGREDO) {
+  const arquivo = path.join(pastaDados, 'segredo-sessao.txt');
+  try {
+    if (!fs.existsSync(arquivo)) fs.writeFileSync(arquivo, crypto.randomBytes(48).toString('hex'), { mode: 0o600 });
+    definirSegredo(fs.readFileSync(arquivo, 'utf8').trim());
+  } catch {
+    // Sem como gravar: fica o segredo sorteado (o login cai a cada reinício, como antes).
+  }
 }
 
 const app = express();

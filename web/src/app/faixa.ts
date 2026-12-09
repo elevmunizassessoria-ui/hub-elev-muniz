@@ -10,9 +10,8 @@ export interface Ferramenta {
   label: string;
   icon: LucideIcon;
   tom: TomFaixa;
-  /** O desenho do Prezyn (IconeApp); sem ele, o do ícone de linha. */
-  arte?: string;
-  cor?: string;
+  /** O desenho do Conecta (IconeApp); sem ele, o do ícone de linha. */
+  desenho?: string;
   run?: () => void;
   ativo?: boolean;
   disabled?: boolean;
