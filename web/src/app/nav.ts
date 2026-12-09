@@ -65,7 +65,8 @@ const item = (id: string, label: string, icon: LucideIcon, desenho: string, cami
 
 /**
  * A navegação como no Conecta+ (pedido do dono, 09/12/2026: "ajuste o visual para ficar igual do conecta", com abas):
- * a linha de abas em cima e, embaixo, a faixa com as telas da aba divididas em grupos. Cada tela é um botão (sem menus).
+ * a linha de abas em cima; cada aba abre um menu com as telas dela em grupos. O nome do grupo nunca repete o da aba
+ * (dono, 09/12/2026, com o menu "Folha e Tributos" do Conecta de modelo: grupos Folha e Tributos).
  * Clientes só cadastra; Operações reúne a operação e o crédito; Documentos, os documentos, os pedidos e a aprovação;
  * o SLA e as Metas ficam no Painel.
  */
@@ -74,29 +75,24 @@ export const ABAS: NavAba[] = [
     id: "painel",
     label: "Painel",
     grupos: [
-      { titulo: "Painel", itens: [item("painel", "Painel", ChartColumnIcon, "painel", "/painel", "dashboard")] },
+      { titulo: "Visão geral", itens: [item("painel", "Painel", ChartColumnIcon, "painel", "/painel", "dashboard")] },
       {
-        titulo: "SLA",
+        titulo: "Prazos (SLA)",
         itens: [
           item("sla-consultores", "Por consultor", UsersIcon, "pessoas", "/painel/sla", "sla"),
           item("sla-processos", "Por processo", WorkflowIcon, "fluxo", "/painel/sla/processos", "sla"),
           item("sla-etapas", "Por etapa", GaugeIcon, "calendario", "/painel/sla/etapas", "sla"),
         ],
       },
-      { titulo: "Metas", itens: [item("metas", "Metas", TargetIcon, "investimentos", "/painel/metas", "credito")] },
+      { titulo: "Resultados", itens: [item("metas", "Metas", TargetIcon, "investimentos", "/painel/metas", "credito")] },
     ],
   },
   {
     id: "cadastros",
     label: "Cadastros",
     grupos: [
-      {
-        titulo: "Cadastros",
-        itens: [
-          item("clientes", "Clientes", UsersIcon, "pessoas", "/clientes", "clientes"),
-          item("parceiros", "Parceiros", HandshakeIcon, "maleta", "/parceiros", "instituicoes"),
-        ],
-      },
+      { titulo: "Carteira", itens: [item("clientes", "Clientes", UsersIcon, "pessoas", "/clientes", "clientes")] },
+      { titulo: "Rede de crédito", itens: [item("parceiros", "Parceiros", HandshakeIcon, "maleta", "/parceiros", "instituicoes")] },
     ],
   },
   {
@@ -104,21 +100,26 @@ export const ABAS: NavAba[] = [
     label: "Operações",
     grupos: [
       {
-        titulo: "Operações",
+        titulo: "Acompanhamento",
         itens: [
           item("operacoes", "Operações", FolderKanbanIcon, "colunas", "/operacoes", "operacoes"),
+          item("funil", "Funil", KanbanIcon, "fluxo", "/operacoes/funil", "credito"),
           item("transferencias", "Transferências", ArrowRightLeftIcon, "transferir", "/operacoes/transferencias", "operacoes"),
         ],
       },
       {
         titulo: "Crédito",
         itens: [
-          item("funil", "Funil", KanbanIcon, "fluxo", "/operacoes/funil", "credito"),
           item("propostas", "Propostas", FileSignatureIcon, "caneta", "/operacoes/propostas", "credito"),
           item("analise", "Análise", SearchCheckIcon, "lupa-mais", "/operacoes/analise", "credito"),
+          item("simulador", "Simulador", CalculatorIcon, "calculadora", "/operacoes/simulador", "credito"),
+        ],
+      },
+      {
+        titulo: "Riscos",
+        itens: [
           item("garantias", "Garantias", ShieldIcon, "escudo", "/operacoes/garantias", "credito"),
           item("compliance", "Compliance", ShieldCheckIcon, "escudo-check", "/operacoes/compliance", "compliance"),
-          item("simulador", "Simulador", CalculatorIcon, "calculadora", "/operacoes/simulador", "credito"),
         ],
       },
     ],
@@ -127,10 +128,10 @@ export const ABAS: NavAba[] = [
     id: "documentos",
     label: "Documentos",
     grupos: [
+      { titulo: "Arquivos", itens: [item("documentos", "Documentos", FileSearchIcon, "documento", "/documentos", "documentos")] },
       {
-        titulo: "Documentos",
+        titulo: "Com o cliente",
         itens: [
-          item("documentos", "Documentos", FileSearchIcon, "documento", "/documentos", "documentos"),
           item("pedidos", "Pedidos ao cliente", SendIcon, "pasta-seta", "/documentos/pedidos", "solicitacoes"),
           item("aprovacao", "Aprovação", ClipboardCheckIcon, "prancheta-check", "/documentos/aprovacao", "aprovacao"),
         ],
@@ -150,20 +151,15 @@ export const ABAS: NavAba[] = [
           item("extrato", "Extrato", ReceiptTextIcon, "financeiro", "/financeiro/extrato", "financeiro"),
         ],
       },
-      { titulo: "Comissões", itens: [item("comissoes", "Comissões", HandCoinsIcon, "moedas", "/financeiro/comissoes", "comissoes")] },
+      { titulo: "Parceiros", itens: [item("comissoes", "Comissões", HandCoinsIcon, "moedas", "/financeiro/comissoes", "comissoes")] },
     ],
   },
   {
     id: "modelos",
     label: "Modelos",
     grupos: [
-      {
-        titulo: "Modelos",
-        itens: [
-          item("predefinicoes", "Predefinições", LayersIcon, "layers", "/operacoes/predefinicoes", "cadastro_documentos"),
-          item("tipos", "Documentos base", ListChecksIcon, "check", "/documentos/cadastrados", "cadastro_documentos"),
-        ],
-      },
+      { titulo: "Processos", itens: [item("predefinicoes", "Predefinições", LayersIcon, "layers", "/operacoes/predefinicoes", "cadastro_documentos")] },
+      { titulo: "Arquivos", itens: [item("tipos", "Documentos base", ListChecksIcon, "check", "/documentos/cadastrados", "cadastro_documentos")] },
     ],
   },
 ];
