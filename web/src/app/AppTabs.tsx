@@ -1,237 +1,267 @@
-import { Fragment, useEffect, useState, type CSSProperties } from "react";
-import { ChevronUpIcon, PinIcon } from "lucide-react";
+import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useReportSelection, type SelectionTool } from "@/components/report-selection";
-import { IconeApp } from "@/components/IconeApp";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useReportSelection } from "@/components/report-selection";
 import { cn } from "@/lib/utils";
-import { useFaixaStore, type Ferramenta, type GrupoFaixa, type TomFaixa } from "./faixa";
-import { ABAS, itemAtual, type NavAba } from "./nav";
+import { useFaixaStore, type Ferramenta, type GrupoFaixa } from "./faixa";
+import { ABAS, itemAtual, type NavAba, type NavItem } from "./nav";
 import { navegar, useRota } from "./rotas";
 import { pode, useSessao } from "./sessao";
 
 /*
- * A linha de abas e a faixa de ferramentas do Conecta+ (pedido do dono, 09/12/2026: "igual do conecta", com abas).
- * Abas: 30 px, só o nome, a aberta em negrito. Faixa: 94 px, os grupos da aba (as telas), depois as ferramentas da
- * tela aberta e as ações das linhas marcadas; recolhe e fixa pelo botão no canto (fica guardado no navegador).
+ * A linha de abas do Conecta+ (pedido do dono, 09/12/2026: "menu no lugar da barra de tarefas"), como o Conecta desde
+ * 07/12/2026: sem a faixa de botões grandes. Cada aba abre, só de passar o mouse, um menu com as telas dela em grupos; a
+ * aba de uma tela só abre a tela direto. Os botões da tela (Filtro, Adicionar, as ações das linhas marcadas) ficam no
+ * cabeçalho da própria tela (`CabecalhoDaTela`), à direita, na borda da caixa da tabela.
  */
 
-const CHAVE = "hub-faixa-aberta";
-function lerFixada() {
-  try {
-    return localStorage.getItem(CHAVE) !== "0";
-  } catch {
-    return true;
-  }
+type Usuario = Parameters<typeof pode>[0];
+
+/** As abas que o perfil pode abrir, só com as telas liberadas. */
+function abasLiberadas(usuario: Usuario): NavAba[] {
+  return ABAS.map((a) => ({ ...a, grupos: a.grupos.map((g) => ({ ...g, itens: g.itens.filter((i) => pode(usuario, i.modulo)) })).filter((g) => g.itens.length) })).filter(
+    (a) => a.grupos.length > 0,
+  );
 }
 
-const TOM_SELECAO: Record<SelectionTool["tone"], TomFaixa> = { green: "verde", red: "vermelho", gray: "cinza" };
+// Tempo para o mouse ir da aba até o menu sem ele fechar.
+const ESPERA_FECHAR = 180;
 
-/** As ações das linhas marcadas: depois das ferramentas da tela, só enquanto há seleção. */
-function useGrupoSelecao(): GrupoFaixa[] {
-  const count = useReportSelection((s) => s.count);
-  const tools = useReportSelection((s) => s.tools);
-  if (count === 0) return [];
-  return [
-    {
-      titulo: count === 1 ? "1 selecionado" : `${count} selecionados`,
-      ferramentas: tools.map((t) => ({ id: t.id, label: t.label, icon: t.icon, tom: TOM_SELECAO[t.tone], run: t.run })),
+/** O menu que abre só de passar o mouse e fecha quando o mouse sai da aba e do menu; clique e teclado também abrem. */
+function useMenuNoMouse() {
+  const [aberto, setAberto] = useState(false);
+  const relogio = useRef<number | null>(null);
+  const peloMouse = useRef(false);
+  const gatilho = useRef<HTMLButtonElement>(null);
+  const parar = () => {
+    if (relogio.current) window.clearTimeout(relogio.current);
+    relogio.current = null;
+  };
+  useEffect(() => parar, []);
+  const ehMouse = (e: ReactPointerEvent) => e.pointerType === "mouse";
+  const sair = (e: ReactPointerEvent) => {
+    if (!ehMouse(e)) return;
+    parar();
+    relogio.current = window.setTimeout(() => setAberto(false), ESPERA_FECHAR);
+  };
+  return {
+    raiz: {
+      open: aberto,
+      onOpenChange: (v: boolean) => {
+        parar();
+        peloMouse.current = false;
+        setAberto(v);
+      },
     },
-  ];
+    gatilho: {
+      ref: gatilho,
+      onPointerEnter: (e: ReactPointerEvent) => {
+        if (!ehMouse(e)) return;
+        parar();
+        peloMouse.current = true;
+        setAberto(true);
+      },
+      onPointerLeave: sair,
+      // Com o mouse, o clique não fecha o menu que o próprio mouse abriu.
+      onPointerDown: (e: ReactPointerEvent) => {
+        if (ehMouse(e) && aberto) e.preventDefault();
+      },
+    },
+    lista: {
+      onPointerDownOutside: (e: { detail: { originalEvent: PointerEvent }; preventDefault: () => void }) => {
+        const original = e.detail?.originalEvent;
+        if (original?.pointerType === "mouse" && gatilho.current?.contains(original.target as Node)) e.preventDefault();
+      },
+      onPointerEnter: (e: ReactPointerEvent) => {
+        if (ehMouse(e)) parar();
+      },
+      onPointerLeave: sair,
+      // Fechou porque o mouse saiu: o foco não volta para a aba.
+      onCloseAutoFocus: (e: Event) => {
+        if (peloMouse.current) e.preventDefault();
+        peloMouse.current = false;
+      },
+    },
+  };
 }
 
-/** A aba que o perfil pode abrir (alguma tela dela liberada). */
-function abasLiberadas(usuario: Parameters<typeof pode>[0]) {
-  return ABAS.filter((a) => a.grupos.some((g) => g.itens.some((i) => pode(usuario, i.modulo))));
-}
+/** O nome da aba reserva a largura do negrito (.rotulo-aba): sob o mouse fica em negrito sem empurrar as outras. */
+const RotuloAba = ({ texto }: { texto: string }) => (
+  <span className="rotulo-aba" data-texto={texto}>
+    {texto}
+  </span>
+);
 
-/** A largura do nome na letra da faixa (11 px), medida de verdade (a conta do Conecta, 6,2 px por letra, sobra). */
-let regua: CanvasRenderingContext2D | null = null;
-function larguraTexto(texto: string) {
-  regua ??= document.createElement("canvas").getContext("2d");
-  if (!regua) return texto.length * 6.2;
-  regua.font = `400 11px ${getComputedStyle(document.body).fontFamily}`;
-  return regua.measureText(texto).width;
-}
+const classeAba = (ativa: boolean) =>
+  cn(
+    "relative h-5 shrink-0 rounded-[10px] px-2.5 text-[13px] leading-5 whitespace-nowrap text-pz-t1 outline-none hover:font-bold",
+    "active:bg-pz-clicado focus-visible:z-10 focus-visible:shadow-pz-foco aria-expanded:bg-pz-escolhido",
+    ativa ? "font-bold text-primary-text hover:text-primary-text" : "font-normal",
+  );
 
-/** Largura única dos botões das telas (a do Conecta): o maior nome das telas da aba cabe numa linha. */
-function larguraBotao(grupos: GrupoFaixa[]) {
-  const maior = Math.max(0, ...grupos.flatMap((g) => g.ferramentas.map((f) => larguraTexto(f.label))));
-  return `${Math.max(66, Math.ceil(maior) + 16)}px`;
-}
-
-function GruposFaixa({ grupos }: { grupos: GrupoFaixa[] }) {
+/** Uma tela no menu da aba: o nome à esquerda e o ícone fino de 16 px à direita; a tela aberta em azul. */
+function ItemMenu({ item, ativo }: { item: NavItem; ativo: boolean }) {
+  const Icone = item.icon;
   return (
-    <div role="toolbar" aria-label="Ferramentas" className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
-      {grupos.map((g, i) => (
-        <Fragment key={`${g.titulo}-${i}`}>
-          {i > 0 && <span aria-hidden className="mx-1 my-2 w-px shrink-0 self-stretch rounded-[1px] bg-pz-linha" />}
-          <div role="group" aria-label={g.titulo} className="flex shrink-0 flex-col">
-            <div className="flex items-stretch">
-              {g.ferramentas.map((t) => (
-                <BotaoFaixa key={t.id} t={t} />
-              ))}
-            </div>
-            <span className="mt-auto block w-0 min-w-full truncate px-1.5 text-center text-[10.5px] leading-[15px] text-pz-t2 select-none">{g.titulo}</span>
-          </div>
-        </Fragment>
-      ))}
-    </div>
+    <DropdownMenuItem onSelect={() => navegar(item.caminho)} data-pagina-aberta={ativo ? "" : undefined} aria-current={ativo ? "page" : undefined}>
+      <span className={cn("min-w-0 flex-1 truncate", ativo && "font-semibold")}>{item.label}</span>
+      <Icone aria-hidden strokeWidth={1.75} className={cn("ml-6 size-4 shrink-0", ativo ? "text-current" : "text-pz-t2")} />
+    </DropdownMenuItem>
   );
 }
 
-function LinhaDeAbas({ abas, aberta, onAba }: { abas: NavAba[]; aberta?: string; onAba: (a: NavAba) => void }) {
+function Aba({ aba, ativa, itemAberto }: { aba: NavAba; ativa: boolean; itemAberto?: string }) {
+  const noMouse = useMenuNoMouse();
+  const itens = aba.grupos.flatMap((g) => g.itens);
+  const atual = ativa ? ("page" as const) : undefined;
+  if (itens.length === 1) {
+    return (
+      <button type="button" data-aba="" aria-current={atual} onClick={() => navegar(itens[0].caminho)} className={classeAba(ativa)}>
+        <RotuloAba texto={aba.label} />
+      </button>
+    );
+  }
   return (
-    <nav aria-label="Navegação principal" className="flex h-[30px] shrink-0 items-center overflow-x-auto border-b border-pz-linha bg-pz-abas px-[11px] [scrollbar-width:none]">
-      {abas.map((a, i) => {
-        const ativa = a.id === aberta;
-        return (
-          <div key={a.id} className="relative flex items-center">
-            {i > 0 && <span aria-hidden className="absolute inset-y-0.5 left-0 w-px rounded-[1px] bg-pz-sep-barra" />}
-            <button
-              type="button"
-              aria-current={ativa ? "page" : undefined}
-              onClick={() => onAba(a)}
-              className={cn(
-                "relative h-5 shrink-0 rounded-[10px] px-2.5 text-[13px] leading-5 whitespace-nowrap text-pz-t1 outline-none transition-colors duration-150",
-                "active:bg-pz-clicado focus-visible:z-10 focus-visible:shadow-pz-foco",
-                ativa ? "font-bold" : "font-normal",
-              )}
-            >
-              {a.label}
-            </button>
-          </div>
-        );
-      })}
-    </nav>
+    <DropdownMenu modal={false} {...noMouse.raiz}>
+      <DropdownMenuTrigger asChild {...noMouse.gatilho}>
+        <button type="button" data-aba="" aria-current={atual} className={classeAba(ativa)}>
+          <RotuloAba texto={aba.label} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" sideOffset={6} className="menu-aba max-h-[70vh] min-w-60 overflow-y-auto rounded-xl" {...noMouse.lista}>
+        {aba.grupos.map((g, i) => (
+          <Fragment key={g.titulo}>
+            {i > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuLabel>{g.titulo}</DropdownMenuLabel>
+            {g.itens.map((item) => (
+              <ItemMenu key={item.id} item={item} ativo={item.id === itemAberto} />
+            ))}
+          </Fragment>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-/** As abas (sempre) e a faixa da aba aberta. Em Configurações: as abas e só as ações das linhas marcadas. */
+/** A linha de abas, logo abaixo da barra de título. Em Configurações nenhuma fica marcada. */
 export function AppTabs({ semFaixa = false }: { semFaixa?: boolean }) {
   const { caminho } = useRota();
   const { data } = useSessao();
-  const usuario = data?.usuario;
-  const ferramentas = useFaixaStore((s) => s.grupos);
-  const selecao = useGrupoSelecao();
-  const [fixada, setFixada] = useState(lerFixada);
-  const [aberta, setAberta] = useState(false);
-  const atual = itemAtual(caminho);
-  const abas = abasLiberadas(usuario);
+  const atual = semFaixa ? undefined : itemAtual(caminho);
+  const abas = abasLiberadas(data?.usuario);
+  const refAbas = useRef<HTMLElement>(null);
 
-  useEffect(() => setAberta(false), [caminho]);
-
-  const fixar = (v: boolean) => {
-    setFixada(v);
-    setAberta(false);
-    try {
-      localStorage.setItem(CHAVE, v ? "1" : "0");
-    } catch {
-      /* só esquece a escolha na próxima vez */
-    }
-  };
-
-  const irParaAba = (a: NavAba) => {
-    if (a.id === atual?.aba.id && !semFaixa) {
-      // A aba aberta: com a faixa recolhida, mostra ou esconde a faixa por cima da tela.
-      if (!fixada) setAberta((v) => !v);
-      return;
-    }
-    const destino = a.grupos.flatMap((g) => g.itens).find((i) => pode(usuario, i.modulo));
-    if (destino) navegar(destino.caminho);
-  };
-
-  const telas: GrupoFaixa[] = semFaixa
-    ? []
-    : (atual?.aba.grupos ?? [])
-        .map((g) => ({
-          titulo: g.titulo,
-          ferramentas: g.itens
-            .filter((i) => pode(usuario, i.modulo))
-            .map(
-              (i): Ferramenta => ({
-                id: i.id,
-                label: i.label,
-                icon: i.icon,
-                desenho: i.desenho,
-                tom: "marca",
-                ativo: atual?.item.id === i.id,
-                run: () => navegar(i.caminho),
-              }),
-            ),
-        }))
-        .filter((g) => g.ferramentas.length > 0);
-  const grupos = [...telas, ...(semFaixa ? [] : ferramentas), ...selecao];
-  const mostra = grupos.length > 0 && (fixada || aberta || semFaixa);
+  // Em janela estreita as abas rolam de lado: a da tela aberta fica sempre à vista.
+  useEffect(() => {
+    refAbas.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [atual?.aba.id]);
 
   return (
     <div className="relative z-30 shrink-0">
-      <LinhaDeAbas abas={abas} aberta={semFaixa ? undefined : atual?.aba.id} onAba={irParaAba} />
-      {mostra && (
-        <div
-          className={cn(
-            "flex h-[94px] items-stretch border-b border-pz-linha bg-pz-ferr px-2 py-1",
-            !fixada && !semFaixa && "absolute inset-x-0 top-full shadow-[0_12px_24px_-12px_rgb(0_0_0/0.25)] animate-in fade-in-0 slide-in-from-top-1 duration-150",
-          )}
-          style={{ "--bw": larguraBotao(telas.length ? telas : grupos) } as CSSProperties}
-        >
-          <GruposFaixa grupos={grupos} />
-          {!semFaixa && (
-            <button
-              type="button"
-              onClick={() => fixar(!fixada)}
-              aria-label={fixada ? "Recolher a faixa" : "Manter a faixa aberta"}
-              title={fixada ? "Recolher a faixa" : "Manter a faixa aberta"}
-              className="ml-2 flex size-6 shrink-0 items-center justify-center self-end rounded-full text-pz-t2 outline-none hover:bg-pz-passar hover:text-pz-t1 active:bg-pz-clicado focus-visible:shadow-pz-foco [&_svg]:size-3.5"
-            >
-              {fixada ? <ChevronUpIcon /> : <PinIcon />}
-            </button>
-          )}
-        </div>
-      )}
+      <nav
+        ref={refAbas}
+        aria-label="Navegação principal"
+        className="flex h-[30px] shrink-0 items-center overflow-x-auto border-b border-pz-linha bg-pz-abas px-[11px] [scrollbar-width:none]"
+      >
+        {abas.map((a, i) => (
+          <div key={a.id} className="relative flex items-center">
+            {i > 0 && <span aria-hidden className="absolute inset-y-0.5 left-0 w-px rounded-[1px] bg-pz-sep-barra" />}
+            <Aba aba={a} ativa={a.id === atual?.aba.id} itemAberto={atual?.item.id} />
+          </div>
+        ))}
+      </nav>
     </div>
   );
 }
 
-const TOM_ICONE: Partial<Record<TomFaixa, "verde" | "vermelho">> = { verde: "verde", vermelho: "vermelho" };
+// --- O cabeçalho da tela ------------------------------------------------------------------------------------------
 
-function BotaoFaixa({ t }: { t: Ferramenta }) {
-  const visual = cn(
-    "group relative isolate flex h-[68px] min-w-[var(--bw)] shrink-0 flex-col items-center gap-1 rounded-[17px] px-[5px] pt-1.5 pb-[3px] text-[11px] leading-[14px] font-normal whitespace-nowrap text-pz-t1 outline-none",
-    "after:absolute after:inset-[3px] after:-z-10 after:rounded-[14px] after:transition-colors after:duration-150",
-    "hover:after:bg-pz-passar active:after:bg-pz-clicado aria-expanded:after:bg-pz-escolhido focus-visible:after:shadow-pz-foco",
-    "disabled:pointer-events-none disabled:text-pz-t3 disabled:[&_[data-icone-app]]:opacity-45 disabled:[&_[data-icone-app]]:grayscale",
-    t.ativo && "after:bg-pz-escolhido",
-  );
+/** O jeito do botão: o principal em azul (Adicionar, a ação principal), o de apagar em vermelho, os outros contornados. */
+function variante(t: Ferramenta, alternancia: boolean): "default" | "outline" | "destructive" | "secondary" {
+  if (alternancia) return "outline";
+  if (t.tom === "vermelho") return "destructive";
+  if (t.tom === "verde" || t.id === "add" || t.id === "novo" || t.label.startsWith("Adicionar")) return "default";
+  return "outline";
+}
+
+function BotaoDaTela({ t, alternancia }: { t: Ferramenta; alternancia: boolean }) {
+  const Icone = t.icon;
   const rosto = (
     <>
-      <IconeApp desenho={t.desenho} icone={t.icon} tom={TOM_ICONE[t.tom]} azul={t.ativo} />
-      <span className="block w-full truncate text-center" title={t.label}>
-        {t.label}
-      </span>
+      <Icone />
+      {t.label}
     </>
   );
+  // A escolha marcada (aria-pressed): branca, com o nome em azul (index.css).
   if (!t.menu) {
     return (
-      <button type="button" aria-current={t.ativo ? "page" : undefined} disabled={t.disabled} onClick={t.run} className={visual}>
+      <Button type="button" size="lg" variant={variante(t, alternancia)} disabled={t.disabled} aria-pressed={alternancia ? !!t.ativo : undefined} onClick={t.run}>
         {rosto}
-      </button>
+      </Button>
     );
   }
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" disabled={t.disabled} className={visual}>
+        <Button type="button" size="lg" variant="outline" disabled={t.disabled}>
           {rosto}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={6} className="max-h-80 min-w-56 overflow-y-auto rounded-xl p-2">
+      <DropdownMenuContent align="end" sideOffset={6} className="menu-aba max-h-80 min-w-56 overflow-y-auto rounded-xl">
         {t.menu.map((c) => (
-          <DropdownMenuItem key={c.id} className={cn("min-h-9 px-3 text-sm", c.ativo && "font-semibold")} onSelect={c.run}>
+          <DropdownMenuItem key={c.id} data-pagina-aberta={c.ativo ? "" : undefined} onSelect={c.run}>
             {c.label}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+const TOM_SELECAO = { green: "verde", red: "vermelho", gray: "cinza" } as const;
+
+/**
+ * Os botões da tela aberta, à direita, na borda da caixa da tabela (como o cabeçalho das telas do Conecta): primeiro os da
+ * tela, depois, com linhas marcadas, as ações delas e o "Limpar". Em Configurações, só as ações das linhas marcadas.
+ */
+export function CabecalhoDaTela({ soSelecao = false }: { soSelecao?: boolean }) {
+  const daTela = useFaixaStore((s) => s.grupos);
+  const count = useReportSelection((s) => s.count);
+  const tools = useReportSelection((s) => s.tools);
+  const selecao: GrupoFaixa[] = count
+    ? [
+        {
+          titulo: count === 1 ? "1 selecionado" : `${count} selecionados`,
+          ferramentas: tools.map((t) => ({ id: t.id, label: t.id === "limpar" ? `Limpar (${count})` : t.label, icon: t.icon, tom: TOM_SELECAO[t.tone], run: t.run })),
+        },
+      ]
+    : [];
+  const grupos = [...(soSelecao ? [] : daTela), ...selecao].filter((g) => g.ferramentas.length);
+  if (!grupos.length) return null;
+  return (
+    <div role="toolbar" aria-label="Ferramentas da tela" className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 px-4 pt-3.5 lg:px-[18px]">
+      {grupos.map((g, i) => {
+        // Um grupo de alternância (ex.: Aguardando, Aprovados, Recusados): só um fica marcado.
+        const alternancia = g.ferramentas.some((t) => t.ativo !== undefined);
+        return (
+          <Fragment key={`${g.titulo}-${i}`}>
+            {i > 0 && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-pz-linha" />}
+            <div role="group" aria-label={g.titulo} className="flex flex-wrap items-center gap-2">
+              {g.ferramentas.map((t) => (
+                <BotaoDaTela key={t.id} t={t} alternancia={alternancia} />
+              ))}
+            </div>
+          </Fragment>
+        );
+      })}
+    </div>
   );
 }

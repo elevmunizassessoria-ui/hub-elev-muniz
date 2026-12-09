@@ -4,7 +4,7 @@ import { PcToaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AcessoRestrito } from "@/components/AcessoRestrito";
 import { Carregando } from "@/components/Carregando";
-import { AppTabs } from "@/app/AppTabs";
+import { AppTabs, CabecalhoDaTela } from "@/app/AppTabs";
 import { TODAS } from "@/app/nav";
 import { navegar, useRota } from "@/app/rotas";
 import { pode, useSessao } from "@/app/sessao";
@@ -76,6 +76,7 @@ function Casca() {
     <div className="flex h-full flex-col">
       <TitleBar />
       <AppTabs semFaixa={naConfig} />
+      <CabecalhoDaTela soSelecao={naConfig} />
       <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <Telas />
       </main>

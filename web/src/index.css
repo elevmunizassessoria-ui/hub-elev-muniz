@@ -1889,3 +1889,69 @@ html:root.dark {
   --ic-cartao: linear-gradient(to bottom, #2d2d2d, #232323);
   --ic-traco: #ffffff;
 }
+
+/* Abas com menu (Conecta+, 07/12/2026; no Hub em 09/12/2026: "menu no lugar da barra de tarefas"). */
+@layer components {
+  /* O nome da aba reserva a largura do negrito: sob o mouse fica em negrito sem empurrar as abas do lado. */
+  .rotulo-aba {
+    display: inline-flex;
+    flex-direction: column;
+  }
+  .rotulo-aba::after {
+    content: attr(data-texto);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 700;
+    user-select: none;
+    pointer-events: none;
+  }
+  /* O menu da aba: linhas de 32 px, o nome em 14 px recuado sob o nome do grupo, o ícone à direita. */
+  .menu-aba[data-slot="dropdown-menu-content"] {
+    padding: 6px;
+    background-color: var(--popover);
+  }
+  .menu-aba :is([data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+    min-height: 32px;
+    padding: 6px 10px 6px 36px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    gap: 8px;
+  }
+  .menu-aba [data-slot="dropdown-menu-label"] {
+    min-height: 28px;
+    padding: 6px 10px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--pz-t2);
+  }
+  .menu-aba [data-slot="dropdown-menu-separator"] {
+    margin: 6px 10px;
+  }
+  /* Sob o mouse a linha não fica azul: o nome fica em negrito e preto. O azul é só da tela aberta. */
+  .menu-aba [data-slot="dropdown-menu-item"]:is(:focus, [data-highlighted]):not([data-disabled], [data-pagina-aberta]) {
+    background-color: transparent;
+    color: var(--pz-t1);
+    font-weight: 700;
+  }
+  .menu-aba [data-slot="dropdown-menu-item"]:is(:focus, [data-highlighted]):not([data-disabled], [data-pagina-aberta]) svg {
+    color: var(--pz-t1);
+  }
+  .menu-aba [data-slot="dropdown-menu-item"][data-pagina-aberta],
+  .menu-aba [data-slot="dropdown-menu-item"][data-pagina-aberta]:is(:focus, [data-highlighted]) {
+    background-color: var(--pz-sel);
+    color: #ffffff;
+  }
+}
+
+/* A escolha marcada num grupo de alternância do cabeçalho da tela (Aguardando, Aprovados, Recusados): branca, com o nome em
+   azul e negrito, como a aba aberta. Vence o cinza dos botões contornados (bloco iOS acima). */
+:root [data-button][aria-pressed="true"],
+:root [data-button][aria-pressed="true"]:hover {
+  background-color: var(--card);
+  color: var(--primary-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%), 0 0 0 0.5px rgb(0 0 0 / 6%);
+}
