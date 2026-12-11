@@ -246,8 +246,8 @@ export function ReportTable<T>({ columns, rows, rowKey, onOpen, openLabel, rowCl
 
   return (
     // The container its columns measure themselves by (`HIDE`, the wide widths).
-    <div ref={box} className={cn("@container min-h-0 border-y bg-background lg:mx-[18px] lg:mt-3.5 lg:mb-4 lg:flex-initial lg:overflow-auto lg:rounded-xl lg:border-0 lg:bg-card lg:shadow-pz lg:[scrollbar-width:none]", className)}>
-      <table aria-label={label} className={cn(REPORT_TABLE, "table-fixed")}>
+    <div ref={box} className={cn("@container min-h-0 border-y bg-background max-lg:overflow-x-auto lg:mx-[18px] lg:mt-3.5 lg:mb-4 lg:flex-initial lg:overflow-auto lg:rounded-xl lg:border-0 lg:bg-card lg:shadow-pz lg:[scrollbar-width:none]", className)}>
+      <table aria-label={label} className={cn(REPORT_TABLE, "max-lg:w-max max-lg:min-w-full lg:table-fixed")}>
         <colgroup>
           <col className={cn("w-10", HIDE.lg.col)} />
           {columns.map((c) => (

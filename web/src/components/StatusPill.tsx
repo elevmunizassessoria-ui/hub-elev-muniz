@@ -10,8 +10,8 @@ export type StatusTone = "concluido" | "andamento" | "aguardando" | "negativo" |
 
 const TONE: Record<StatusTone, string> = {
   concluido: "bg-emerald-500/[0.12] text-emerald-700 dark:bg-emerald-400/[0.14] dark:text-emerald-300",
-  // Azul próprio: no dourado da marca pareceria "aguardando".
-  andamento: "bg-sky-500/[0.12] text-sky-700 dark:bg-sky-400/[0.14] dark:text-sky-300",
+  // No amarelo da logo (pedido do dono, 09/12/2026: nada de azul no sistema).
+  andamento: "bg-primary/[0.14] text-primary-ink",
   marca: "bg-primary/[0.14] text-primary-ink",
   aguardando: "bg-amber-500/[0.14] text-amber-700 dark:text-amber-300",
   negativo: "bg-destructive/[0.12] text-destructive",
@@ -21,7 +21,7 @@ const TONE: Record<StatusTone, string> = {
 /** The dot: below 1024 px the Conecta's red-500 and neutral-400. */
 const DOT: Record<StatusTone, string> = {
   concluido: "bg-emerald-500",
-  andamento: "bg-sky-500",
+  andamento: "bg-primary",
   marca: "bg-primary",
   aguardando: "bg-amber-500",
   negativo: "bg-destructive max-lg:bg-red-500",

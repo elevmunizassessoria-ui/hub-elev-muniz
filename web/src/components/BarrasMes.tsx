@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { dinheiro, nomeMesCurto } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 
 export interface MesValores {
   mes: string;
@@ -30,7 +31,7 @@ export function BarrasMes({ meses }: { meses: MesValores[] }) {
           </span>
         )}
       </div>
-      <div className="grid min-h-40 flex-1 items-stretch gap-2 border-b" style={{ gridTemplateColumns: `repeat(${meses.length}, minmax(0, 1fr))` }} onMouseLeave={() => setFoco(null)}>
+      <div className="grid min-h-40 flex-1 items-stretch gap-1 border-b sm:gap-2" style={{ gridTemplateColumns: `repeat(${meses.length}, minmax(0, 1fr))` }} onMouseLeave={() => setFoco(null)}>
         {meses.map((m) => (
           <button
             key={m.mes}
@@ -40,14 +41,15 @@ export function BarrasMes({ meses }: { meses: MesValores[] }) {
             aria-label={`${nomeMesCurto(m.mes)}: receita ${dinheiro(m.receita)}, despesa ${dinheiro(m.despesa)}`}
             className="flex items-end justify-center gap-0.5 rounded-t-md outline-none hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="w-3 rounded-t-[4px] bg-money-in-bar" style={{ height: `${(m.receita / maximo) * 100}%` }} />
-            <span className="w-3 rounded-t-[4px] bg-money-out-bar" style={{ height: `${(m.despesa / maximo) * 100}%` }} />
+            <span className="w-2 rounded-t-[4px] bg-money-in-bar sm:w-3" style={{ height: `${(m.receita / maximo) * 100}%` }} />
+            <span className="w-2 rounded-t-[4px] bg-money-out-bar sm:w-3" style={{ height: `${(m.despesa / maximo) * 100}%` }} />
           </button>
         ))}
       </div>
-      <div className="grid gap-2 text-center text-xs text-muted-foreground" style={{ gridTemplateColumns: `repeat(${meses.length}, minmax(0, 1fr))` }}>
-        {meses.map((m) => (
-          <span key={m.mes}>{nomeMesCurto(m.mes)}</span>
+      <div className="grid gap-1 text-center text-xs whitespace-nowrap text-muted-foreground sm:gap-2" style={{ gridTemplateColumns: `repeat(${meses.length}, minmax(0, 1fr))` }}>
+        {/* No celular os nomes não cabem todos: aparece um mês a cada três. */}
+        {meses.map((m, i) => (
+          <span key={m.mes} className={cn((meses.length - 1 - i) % 3 !== 0 && "max-sm:invisible")}>{nomeMesCurto(m.mes)}</span>
         ))}
       </div>
     </div>

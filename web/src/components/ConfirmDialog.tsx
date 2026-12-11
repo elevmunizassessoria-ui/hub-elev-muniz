@@ -34,7 +34,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent data-vidro="" className="confirmacao">
         {/* The phone's X (the Conecta's dialog, 28 px at the top right): it cancels, as Cancelar does. Before
             the footer, so Cancelar keeps the first focus. The browser only: the desktop app never has it. */}
         {!isDesktop && (
@@ -45,16 +45,21 @@ export function ConfirmDialog({
             <XIcon className="size-4" strokeWidth={2.5} />
           </AlertDialogPrimitive.Cancel>
         )}
-        <AlertDialogHeader>
+        <AlertDialogHeader data-cabecalho="">
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {/* Paths and links are shown whole: a long one wraps instead of overflowing. The phone's
               message sits 4 px in (the Conecta's ModalConfirmacao). */}
           <AlertDialogDescription className="wrap-anywhere max-lg:px-1">{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {/* The phone's buttons stacked at the Conecta's 36 px (the action on top: the soft red one when it deletes). */}
-        <AlertDialogFooter className="max-sm:[&>*]:h-9 max-sm:[&>*]:text-sm">
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant={destructive ? "destructive" : "default"} onClick={onConfirm}>
+        <AlertDialogFooter data-rodape="" className="max-sm:[&>*]:h-9 max-sm:[&>*]:text-sm">
+          <AlertDialogCancel data-cancelar="">Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            data-principal=""
+            data-perigo={destructive ? "" : undefined}
+            variant={destructive ? "destructive" : "default"}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

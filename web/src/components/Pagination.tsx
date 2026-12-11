@@ -80,7 +80,7 @@ export function Pagination<T>({ pager, total, className }: { pager: Pager<T>; to
     if (p !== page) pager.setPage(p);
   };
   return (
-    <nav aria-label="Paginação" className={cn("flex shrink-0 flex-wrap items-center justify-between gap-2 bg-background py-2.5", className)}>
+    <nav aria-label="Paginação" className={cn("flex shrink-0 flex-wrap items-center justify-between gap-2 bg-background px-4 py-2.5", className)}>
       <div className="flex flex-wrap items-center gap-1">
         <button type="button" className={BUTTON} onClick={() => go(0)} disabled={page === 0}>
           Primeira

@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon, UsersIcon } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EstadoVazio } from "@/components/EstadoVazio";
 import { FormField, FormPage, FormSection, YesNo } from "@/components/FormPage";
-import { ReportTable, type ReportColumn } from "@/components/ReportTable";
 import { Segmented } from "@/components/Segmented";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
@@ -38,31 +37,7 @@ export function PerfisAcessoView() {
     onError: (e) => toast.error((e as Error).message),
   });
 
-  const colunas: ReportColumn<PerfilAcesso>[] = [
-    {
-      id: "nome",
-      header: "Perfil",
-      primary: true,
-      cell: (p) => (
-        <span className="truncate">
-          <span className="font-medium">{p.nome}</span>
-          {p.descricao && <span className="text-muted-foreground"> · {p.descricao}</span>}
-        </span>
-      ),
-    },
-    {
-      id: "permissoes",
-      header: "Libera",
-      width: "20rem",
-      wideWidth: "30%",
-      cell: (p) => {
-        const n = Object.keys(p.permissoes).length;
-        return n === 0 ? <span className="text-muted-foreground">Nada</span> : plural(n, "área", "áreas");
-      },
-    },
-    { id: "usuarios", header: "Usuários", width: "7rem", type: "number", cell: (p) => p.usuarios },
-    { id: "situacao", header: "Situação", width: "8rem", cell: (p) => (p.ativo ? <StatusPill tone="concluido">Ativo</StatusPill> : <StatusPill tone="neutro">Inativo</StatusPill>) },
-  ];
+  const nomeModulo = new Map((modulos.data?.modulos ?? []).map((m) => [m.chave, m.nome]));
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -78,23 +53,28 @@ export function PerfisAcessoView() {
           </Button>
         )}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col">
+      {/* Cada perfil é um cartão (dono, 11/12/2026). */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
         {consulta.isPending ? (
-          <Skeleton className="h-40 w-full" />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-44 rounded-xl" />
+            ))}
+          </div>
+        ) : (consulta.data?.perfis ?? []).length === 0 ? (
+          <EstadoVazio compact icon={<ShieldCheckIcon />} title="Nenhum perfil de acesso" />
         ) : (
-          <ReportTable
-            label="Perfis de acesso"
-            columns={colunas}
-            bulk={[
-              podeEditar && { id: "editar", label: "Editar", icon: PencilIcon, unico: true, run: ([p]) => setForm({ perfil: p }) },
-              podeExcluir && { id: "excluir", label: "Excluir", icon: Trash2Icon, destructive: true, unico: true, run: ([p]) => setExcluir(p) },
-            ]}
-            rows={consulta.data?.perfis ?? []}
-            rowKey={(p) => String(p.id)}
-            onOpen={podeEditar ? (p) => setForm({ perfil: p }) : undefined}
-            openLabel={(p) => `Editar ${p.nome}`}
-            empty={<EstadoVazio compact icon={<ShieldCheckIcon />} title="Nenhum perfil de acesso" />}
-          />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {consulta.data!.perfis.map((p) => (
+              <CartaoPerfil
+                key={p.id}
+                perfil={p}
+                nomeModulo={nomeModulo}
+                onEditar={podeEditar ? () => setForm({ perfil: p }) : undefined}
+                onExcluir={podeExcluir ? () => setExcluir(p) : undefined}
+              />
+            ))}
+          </div>
         )}
       </div>
       {form && modulos.data && <PerfilAcessoForm perfil={form.perfil} modulos={modulos.data.modulos} onClose={() => setForm(null)} />}
@@ -108,6 +88,62 @@ export function PerfisAcessoView() {
         onConfirm={() => excluir && apagar.mutate(excluir)}
       />
     </div>
+  );
+}
+
+/** Um perfil de acesso: nome, para que serve, as áreas que libera e quantas pessoas usam. */
+function CartaoPerfil({
+  perfil: p,
+  nomeModulo,
+  onEditar,
+  onExcluir,
+}: {
+  perfil: PerfilAcesso;
+  nomeModulo: Map<Modulo, string>;
+  onEditar?: () => void;
+  onExcluir?: () => void;
+}) {
+  const areas = Object.entries(p.permissoes) as [Modulo, Nivel][];
+  return (
+    <article className="flex min-w-0 flex-col rounded-xl border bg-card shadow-xs">
+      <header className="flex items-start gap-3 p-4 pb-3">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/[0.14] text-primary-ink [&>svg]:size-5">
+          <ShieldCheckIcon />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[15px] font-semibold">{p.nome}</h2>
+          <p className="line-clamp-2 text-[13px] leading-5 text-muted-foreground">{p.descricao || "Sem descrição."}</p>
+        </div>
+        {p.ativo ? <StatusPill tone="concluido">Ativo</StatusPill> : <StatusPill tone="neutro">Inativo</StatusPill>}
+      </header>
+      <div className="flex-1 border-t px-4 py-3">
+        <p className="mb-2 text-xs font-medium text-muted-foreground">{areas.length === 0 ? "Não libera nenhuma área" : `Libera ${plural(areas.length, "área", "áreas")}`}</p>
+        <ul className="flex flex-wrap gap-1.5">
+          {areas.map(([m, n]) => (
+            <li key={m} className="rounded-md bg-muted px-2 py-0.5 text-xs">
+              {nomeModulo.get(m) ?? m} <span className="text-muted-foreground">· {NOME_NIVEL[n]}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <footer className="flex items-center gap-2 border-t px-4 py-2.5">
+        <span className="flex-1 text-[13px] text-muted-foreground">
+          <UsersIcon aria-hidden className="mr-1.5 inline size-3.5 align-[-2px]" />
+          {p.usuarios === 0 ? "Nenhum usuário" : plural(p.usuarios, "usuário", "usuários")}
+        </span>
+        {onEditar && (
+          <Button variant="secondary" size="sm" onClick={onEditar}>
+            <PencilIcon data-icon="inline-start" />
+            Editar
+          </Button>
+        )}
+        {onExcluir && (
+          <Button variant="ghost" size="icon-sm" aria-label={`Excluir ${p.nome}`} title="Excluir" onClick={onExcluir} className="text-muted-foreground hover:text-destructive">
+            <Trash2Icon />
+          </Button>
+        )}
+      </footer>
+    </article>
   );
 }
 

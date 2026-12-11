@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api } from "@/lib/api";
 import { plural } from "@/lib/formato";
 import type { ItemOperacao, PerfilDocumento, TipoDocumento } from "@/lib/tipos";
-import { CampoNovoDocumento } from "@/features/documentos/PerfisDocumentoView";
+import { EscolherDocumento } from "@/features/documentos/PerfisDocumentoView";
 import type { DadosOperacao } from "./tipos";
 
 /**
@@ -26,8 +26,7 @@ export function PerfilOperacaoForm({ dados, onClose }: { dados: DadosOperacao; o
 
   const tipos = useQuery({ queryKey: ["tipos-documento"], queryFn: () => api<{ tipos: TipoDocumento[] }>("/tipos-documento") });
   const perfis = useQuery({ queryKey: ["perfis-documento"], queryFn: () => api<{ perfis: PerfilDocumento[] }>("/perfis-documento") });
-  const usados = new Set(dados.itens.map((i) => i.nome.toLowerCase()));
-  const sugestoes = (tipos.data?.tipos ?? []).map((t) => t.nome).filter((n) => !usados.has(n.toLowerCase()));
+  const usados = new Set(dados.itens.flatMap((i) => (i.tipo_id ? [i.tipo_id] : [])));
 
   const atualizar = async () => {
     await qc.invalidateQueries({ queryKey: ["operacao", opId] });
@@ -81,18 +80,10 @@ export function PerfilOperacaoForm({ dados, onClose }: { dados: DadosOperacao; o
     >
       <FormSection title="Exige" bodyClassName="">
         <div className="pb-3">
-          <CampoNovoDocumento
-            id="op-novo-doc"
-            sugestoes={sugestoes}
-            onAcrescentar={(nome) => {
-              if (usados.has(nome.toLowerCase())) return void toast.info(`"${nome}" já está nesta operação.`);
-              const existente = (tipos.data?.tipos ?? []).find((t) => t.nome.toLowerCase() === nome.toLowerCase());
-              acrescentar.mutate({ nome, obrigatorio: true, frente_verso: existente?.frente_verso ?? false, exige_validade: existente?.exige_validade ?? false });
-            }}
-          />
-          <p className="mt-1.5 text-xs text-muted-foreground">Escreva o nome que quiser e aperte Enter. Depois marque se é obrigatório, frente e verso ou tem validade.</p>
+          <EscolherDocumento id="op-novo-doc" tipos={tipos.data?.tipos ?? []} carregando={tipos.isPending} usados={usados} onEscolher={(t) => acrescentar.mutate({ tipo_ids: [t.id], obrigatorio: true })} />
+          <p className="mt-1.5 text-xs text-muted-foreground">A lista traz os documentos cadastrados em Modelos › Documentos base. Depois marque se é obrigatório, frente e verso ou tem validade.</p>
         </div>
-        {dados.itens.length === 0 && <p className="py-4 text-sm text-muted-foreground">Nenhum documento ainda. Digite o primeiro acima ou aplique um perfil pronto.</p>}
+        {dados.itens.length === 0 && <p className="py-4 text-sm text-muted-foreground">Nenhum documento ainda. Escolha o primeiro acima ou aplique uma predefinição.</p>}
         {grupos.map(([grupo, itens]) => (
           <div key={grupo} className="border-t">
             <p className="pt-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{grupo}</p>

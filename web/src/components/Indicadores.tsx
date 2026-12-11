@@ -25,13 +25,13 @@ export function Indicadores({ itens, className }: { itens: Indicador[]; classNam
   return (
     <div className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4", className)}>
       {itens.map((i) => (
-        <div key={i.id} className="flex min-w-0 items-center gap-3 rounded-[12px] border bg-card p-4 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+        <div key={i.id} className="flex min-w-0 flex-col items-start gap-2 rounded-[12px] border bg-card p-3.5 sm:flex-row sm:items-center sm:gap-3 sm:p-4 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
           <span className={cn("grid size-10 shrink-0 place-items-center rounded-full [&>svg]:size-5", CIRCULO[i.tom ?? "marca"])} aria-hidden>
             {i.icon}
           </span>
-          <div className="min-w-0">
+          <div className="w-full min-w-0">
             <p className="truncate text-sm text-muted-foreground">{i.label}</p>
-            <p className="mt-0.5 text-2xl leading-tight font-bold tracking-tight tabular-nums">{i.valor}</p>
+            <p className="mt-0.5 truncate text-xl sm:text-2xl leading-tight font-bold tracking-tight tabular-nums">{i.valor}</p>
             {i.detalhe && <p className="truncate text-xs text-muted-foreground">{i.detalhe}</p>}
           </div>
         </div>

@@ -2,6 +2,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { XIcon } from "lucide-react"
 
+import { useRotulosSemQuebra } from "@/lib/rotulos"
 import { cn } from "@/lib/utils"
 
 /**
@@ -28,7 +29,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn("fixed inset-0 isolate z-50 bg-black/30 duration-200 data-open:animate-in data-open:fade-in motion-reduce:animate-none", className)}
+      className={cn("fundo-janela fixed inset-0 isolate z-50 bg-black/30 duration-200 data-open:animate-in data-open:fade-in motion-reduce:animate-none", className)}
       {...props}
     />
   )
@@ -40,14 +41,19 @@ function DialogContent({
   largura = 576,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { largura?: 576 | 800 | 1152 }) {
+  // O nome dos campos numa linha só, como no FormPage (a coluna dos nomes acompanha o mais comprido).
+  const [conteudo, setConteudo] = React.useState<HTMLDivElement | null>(null)
+  useRotulosSemQuebra(conteudo)
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={setConteudo}
         data-slot="dialog-content"
+        data-vidro=""
         style={{ width: `min(${largura}px, calc(100vw - 32px))` }}
         className={cn(
-          "painel-lateral fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-48px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-[12px] bg-background text-sm text-popover-foreground shadow-[0_24px_48px_-12px_rgb(0_0_0/0.32)] outline-none",
+          "modal-central painel-lateral fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-48px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-[12px] bg-background text-sm text-popover-foreground shadow-[0_24px_48px_-12px_rgb(0_0_0/0.32)] outline-none",
           "duration-200 data-open:animate-in data-open:fade-in data-open:zoom-in-[0.97] motion-reduce:animate-none",
           className,
         )}
@@ -56,6 +62,7 @@ function DialogContent({
         {children}
         <DialogPrimitive.Close
           data-slot="dialog-close"
+          data-fechar=""
           aria-label="Fechar"
           className="absolute top-[9px] right-3 z-10 grid size-[34px] place-items-center rounded-full text-foreground outline-none hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -70,6 +77,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
+      data-cabecalho=""
       className={cn("sticky top-0 z-[5] flex min-h-[52px] shrink-0 flex-col justify-center gap-0.5 border-b bg-card py-2 pr-14 pl-5", className)}
       {...props}
     />
@@ -80,6 +88,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
+      data-rodape=""
       className={cn("sticky bottom-0 z-[5] mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 border-t bg-card px-5 py-3", className)}
       {...props}
     />

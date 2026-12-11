@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { lerConfiguracoes } from './banco.js';
 import { nomeSeguro } from './caminhos.js';
+import { guardaDrive } from './drive.js';
 import { criarToken } from './seguranca.js';
 
 // Formatos aceitos. A extensão manda no nome final; o tipo vem daqui (não do navegador).
@@ -43,14 +44,28 @@ export function extensoesAceitas() {
 export const nomesFormatos = () => formatosAceitos().map((f) => GRUPOS_FORMATO[f].nome);
 
 // --- Onde os arquivos ficam ---------------------------------------------------------
-// Online: bucket privado do Supabase Storage. No teste local: uma pasta do computador.
+// Google Drive (server/drive.js), quando ligado: uma pasta por cliente e, dentro, uma por operação.
+// Sem o Drive: o bucket privado do Supabase Storage online, ou uma pasta do computador no teste local.
 // O banco guarda o caminho com acentos ("Acme/Operação Santos/Contrato.pdf"); no storage
 // ele vira a chave sem acentos ("Acme/Operacao Santos/Contrato.pdf"), que é o que o Supabase aceita.
 
 let guarda = null;
 
+export function criarGuarda(opcoes) {
+  if (opcoes.tipo === 'drive') return guardaDrive(opcoes);
+  return opcoes.tipo === 'supabase' ? guardaSupabase(opcoes) : guardaLocal(opcoes);
+}
+
 export function configurarArmazenamento(opcoes) {
-  guarda = opcoes.tipo === 'supabase' ? guardaSupabase(opcoes) : guardaLocal(opcoes);
+  guarda = criarGuarda(opcoes);
+}
+
+/** O Drive, se as variáveis dele estiverem definidas (lê do ambiente dado: process.env ou Deno.env). */
+export function opcoesDrive(ler, enderecoApi) {
+  const url = ler('GOOGLE_DRIVE_SCRIPT_URL');
+  const senha = ler('GOOGLE_DRIVE_SENHA');
+  if (!url || !senha) return null;
+  return { tipo: 'drive', url, senha, enderecoApi };
 }
 
 const g = () => {
@@ -66,8 +81,18 @@ export function pastaDaOperacao(cliente, operacao) {
   return juntar(cliente.pasta, operacao.pasta);
 }
 
-/** "Operação São Paulo/Contrato (2).pdf" -> "Operacao Sao Paulo/Contrato (2).pdf" */
+/** A chave no armazenamento. No Drive é o próprio caminho, com acentos; no Supabase, sem (chaveSemAcentos). */
 export function chave(relativo) {
+  if (guarda?.mantemAcentos) {
+    const k = juntar(relativo);
+    if (k.split('/').some((p) => p === '..')) throw new Error('Caminho inválido.');
+    return k;
+  }
+  return chaveSemAcentos(relativo);
+}
+
+/** "Operação São Paulo/Contrato (2).pdf" -> "Operacao Sao Paulo/Contrato (2).pdf" (o que o Supabase Storage aceita). */
+export function chaveSemAcentos(relativo) {
   const k = juntar(relativo)
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -114,15 +139,20 @@ export async function pastaLivre(paiRelativo, nome, ocupadas, atual = null) {
   return candidato;
 }
 
-// No storage não existe pasta vazia: criar e apagar pasta não fazem nada.
-export async function criarPasta() {}
-export async function removerPastaVazia() {}
+// No Supabase Storage não existe pasta vazia: criar e apagar pasta não fazem nada. No Drive, sim.
+export async function criarPasta(relativa) {
+  await g().criarPasta?.(chave(relativa));
+}
+export async function removerPastaVazia(relativa) {
+  await g().removerPastaVazia?.(chave(relativa));
+}
 
 // Renomear a pasta = mover cada arquivo dela. Devolve o par [antigo, novo] para corrigir o banco.
 export async function renomearPasta(antigaRelativa, novaRelativa) {
   const de = chave(antigaRelativa);
   const para = chave(novaRelativa);
   if (de === para) return;
+  if (g().renomearPasta) return g().renomearPasta(de, para);
   if (de.toLowerCase() !== para.toLowerCase() && (await g().temConteudo(para))) throw new Error('Já existe uma pasta com esse nome.');
   for (const arquivo of await g().listarTudo(de)) await g().mover(arquivo, para + arquivo.slice(de.length));
 }
@@ -291,7 +321,7 @@ function guardaLocal({ pasta, enderecoApi = '/api' }) {
   return self;
 }
 
-/** Só no teste local: entrega o arquivo de um link gerado por linkArquivo. */
+/** Entrega o arquivo de um link gerado por linkArquivo (teste local e Google Drive). */
 export async function lerArquivoLocal(k) {
   return g().ler(k);
 }

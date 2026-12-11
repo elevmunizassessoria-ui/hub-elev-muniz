@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { BellIcon, ChevronRightIcon, LogOutIcon, SearchIcon, SettingsIcon, UserRoundIcon, XIcon } from "lucide-react";
+import { BellIcon, ChevronDownIcon, ChevronRightIcon, LogOutIcon, SearchIcon, SettingsIcon, UserRoundIcon, XIcon } from "lucide-react";
 
 import { AppLogo } from "@/components/AppMark";
 import { IconeApp } from "@/components/IconeApp";
+import { EscolhaAparencia } from "@/components/EscolhaAparencia";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -99,8 +100,8 @@ function Pesquisar() {
   };
 
   return (
-    <div className="relative">
-      <label className="flex h-7 w-[clamp(220px,28vw,400px)] cursor-text items-center gap-2 rounded-full bg-pz-vidro pr-1 pl-2.5 text-[13px] font-medium text-pz-t2 shadow-pz-vidro hover:text-pz-t1 focus-within:text-pz-t1 focus-within:shadow-[var(--pz-foco),var(--pz-vidro-sombra)]">
+    <div className="relative min-w-0 px-2 md:px-0">
+      <label className="flex h-7 w-full md:w-[clamp(220px,28vw,400px)] cursor-text items-center gap-2 rounded-full bg-pz-vidro pr-1 pl-2.5 text-[13px] font-medium text-pz-t2 shadow-pz-vidro hover:text-pz-t1 focus-within:text-pz-t1 focus-within:shadow-[var(--pz-foco),var(--pz-vidro-sombra)]">
         <SearchIcon className="size-[15px] shrink-0" strokeWidth={1.7} aria-hidden />
         <input
           ref={campo}
@@ -136,11 +137,11 @@ function Pesquisar() {
             <XIcon className="size-3" />
           </button>
         ) : (
-          aqui && <span className="max-w-[40%] truncate pr-1.5 text-[12px] font-normal text-pz-t3">em {aqui}</span>
+          aqui && <span className="hidden max-w-[40%] truncate pr-1.5 sm:inline text-[12px] font-normal text-pz-t3">em {aqui}</span>
         )}
       </label>
       {aberto && (
-        <div className="absolute top-[calc(100%+6px)] left-1/2 z-50 w-[max(100%,380px)] -translate-x-1/2 rounded-[14px] bg-popover p-1.5 text-popover-foreground shadow-pz-pop ring-1 ring-foreground/10">
+        <div className="absolute top-[calc(100%+6px)] left-1/2 z-50 w-[min(380px,calc(100vw-16px))] -translate-x-1/2 md:w-[max(100%,380px)] rounded-[14px] bg-popover p-1.5 text-popover-foreground shadow-pz-pop ring-1 ring-foreground/10">
           <p className="px-2 py-1.5 text-[11px] font-semibold text-pz-t2">Em todo o {APP_NAME}</p>
           <ul className="max-h-[min(60vh,480px)] overflow-y-auto">
             {achados.length === 0 && <li className="px-[11px] py-3 text-[13px] text-pz-t2">Nenhuma tela com "{texto}".</li>}
@@ -151,7 +152,7 @@ function Pesquisar() {
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setMarcado(i)}
                   onClick={() => abrir(t.caminho)}
-                  className={cn("flex w-full items-center gap-2.5 rounded-lg px-[11px] py-1.5 text-left text-[13px] font-medium text-pz-t1", i === marcado && "bg-pz-sel text-white")}
+                  className={cn("flex w-full items-center gap-2.5 rounded-lg px-[11px] py-1.5 text-left text-[13px] font-medium text-pz-t1", i === marcado && "bg-pz-sel text-primary-foreground")}
                 >
                   <IconeApp desenho={t.desenho} icone={t.icon} tamanho={22} />
                   <span className="truncate">{t.label}</span>
@@ -168,22 +169,35 @@ function Pesquisar() {
 
 const BOTAO_REDONDO = "grid size-7 place-items-center rounded-full text-pz-t1 outline-none hover:bg-pz-passar active:bg-pz-clicado focus-visible:shadow-pz-foco aria-expanded:bg-pz-escolhido [&_svg]:size-4";
 
+/** A aparência no menu do perfil (dono, 09/12/2026), com os quadrinhos do Conecta (11/12/2026). Vale só neste navegador. */
+function TemaNoMenu() {
+  return (
+    <div className="flex flex-col gap-2 px-3 py-2">
+      <span className="text-xs text-muted-foreground">Aparência</span>
+      <EscolhaAparencia className="justify-between gap-2" />
+    </div>
+  );
+}
+
 export function TitleBar() {
   const usuario = useUsuario();
   const sair = useSair();
+  // O nome ao lado do avatar: o primeiro e o último ("Ana Paula Muniz" → "Ana Muniz").
+  const partes = usuario.nome.trim().split(/\s+/);
+  const nomeCurto = partes.length > 1 ? `${partes[0]} ${partes.at(-1)}` : partes[0];
   return (
-    <header className="grid h-[46px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-b border-pz-linha bg-pz-titulo text-pz-t1">
-      <div className="flex h-full min-w-0 items-center overflow-hidden pr-4">
+    <header className="grid h-[46px] shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-b border-pz-linha bg-pz-titulo text-pz-t1">
+      <div className="flex h-full min-w-0 items-center overflow-hidden md:pr-4">
         <button type="button" aria-label="Ir para o início" onClick={() => navegar("/")} className="ml-3 shrink-0 rounded-sm outline-none focus-visible:shadow-pz-foco">
-          <AppLogo label={APP_NAME} className="h-7" />
+          <AppLogo label={APP_NAME} className="h-6 md:h-7" />
         </button>
-        <span aria-hidden className="ml-3.5 h-4 w-px shrink-0 bg-pz-sep" />
-        <div className="ml-3.5 min-w-0">
+        <span aria-hidden className="ml-3.5 hidden h-4 w-px shrink-0 bg-pz-sep md:block" />
+        <div className="ml-3.5 hidden min-w-0 md:block">
           <Caminho />
         </div>
       </div>
       <Pesquisar />
-      <div className="flex h-full items-center justify-end gap-3 pr-3 pl-3">
+      <div className="flex h-full items-center justify-end gap-2 pr-3 md:gap-3 md:pl-3">
         <div className="flex h-7 items-center rounded-full bg-pz-vidro shadow-pz-vidro">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -191,7 +205,7 @@ export function TitleBar() {
                 <BellIcon strokeWidth={1.75} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={6} className="w-[360px] rounded-[20px] p-2">
+            <DropdownMenuContent align="end" sideOffset={6} className="w-[min(360px,calc(100vw-16px))] rounded-[20px] p-2">
               <DropdownMenuLabel className="px-2 py-1.5 text-[13px] font-bold text-foreground">Notificações</DropdownMenuLabel>
               <p className="px-2 py-6 text-center text-[13px] text-muted-foreground">Nenhuma notificação</p>
             </DropdownMenuContent>
@@ -203,9 +217,13 @@ export function TitleBar() {
               type="button"
               aria-label={`Perfil de ${usuario.nome}`}
               title={usuario.nome}
-              className="grid size-7 place-items-center rounded-full bg-pz-vidro text-[12px] leading-none font-semibold text-pz-t1 shadow-pz-vidro outline-none hover:bg-[linear-gradient(var(--pz-passar),var(--pz-passar))] active:bg-[linear-gradient(var(--pz-clicado),var(--pz-clicado))] aria-expanded:bg-[linear-gradient(var(--pz-escolhido),var(--pz-escolhido))] focus-visible:shadow-[var(--pz-vidro-sombra),var(--pz-foco)]"
+              className="flex h-7 max-w-[14rem] shrink-0 items-center gap-2 rounded-full bg-pz-vidro p-0.5 sm:pr-2.5 text-[13px] leading-none font-medium text-pz-t1 shadow-pz-vidro outline-none hover:bg-[linear-gradient(var(--pz-passar),var(--pz-passar))] active:bg-[linear-gradient(var(--pz-clicado),var(--pz-clicado))] aria-expanded:bg-[linear-gradient(var(--pz-escolhido),var(--pz-escolhido))] focus-visible:shadow-[var(--pz-vidro-sombra),var(--pz-foco)]"
             >
-              {iniciais(usuario.nome)}
+              <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                {iniciais(usuario.nome)}
+              </span>
+              <span className="hidden truncate sm:block">{nomeCurto}</span>
+              <ChevronDownIcon aria-hidden className="hidden size-3.5 shrink-0 text-pz-t2 sm:block" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="w-72 rounded-xl p-2">
@@ -214,6 +232,8 @@ export function TitleBar() {
               <span className="truncate text-xs text-muted-foreground">{usuario.admin ? "Administrador" : usuario.perfil_acesso_nome}</span>
               <span className="truncate text-xs text-muted-foreground">{usuario.email}</span>
             </div>
+            <DropdownMenuSeparator />
+            <TemaNoMenu />
             <DropdownMenuSeparator />
             <DropdownMenuItem className="min-h-9 gap-2.5 px-3" onSelect={() => navegar("/configuracoes/usuarios/eu")}>
               <UserRoundIcon className="text-muted-foreground" />

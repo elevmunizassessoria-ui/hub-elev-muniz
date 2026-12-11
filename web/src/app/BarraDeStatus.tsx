@@ -8,7 +8,7 @@ export function BarraDeStatus() {
   const usuario = useUsuario();
   const perfil = usuario.admin ? "Administrador" : usuario.perfil_acesso_nome || "Sem perfil";
   return (
-    <footer className="flex h-[34px] shrink-0 items-center gap-3 overflow-hidden border-t border-pz-linha bg-pz-abas px-4 text-[11px] leading-[14px] whitespace-nowrap text-pz-t2 select-none">
+    <footer className="hidden h-[34px] md:flex shrink-0 items-center gap-3 overflow-hidden border-t border-pz-linha bg-pz-abas px-4 text-[11px] leading-[14px] whitespace-nowrap text-pz-t2 select-none">
       <span className="inline-flex min-w-0 items-center gap-[5px]">
         <UserIcon className="size-3 shrink-0" aria-hidden />
         Usuário: <b className="truncate font-medium text-pz-t1">{usuario.nome}</b>

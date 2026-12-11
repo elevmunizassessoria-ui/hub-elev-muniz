@@ -161,11 +161,11 @@ function Mini({ rotulo, valor, ir }: { rotulo: string; valor: string; ir: string
 
 function Numero({ icon, rotulo, valor, detalhe, tom, ir }: { icon: ReactNode; rotulo: string; valor: ReactNode; detalhe: string; tom?: "negativo" | "aguardando"; ir: string }) {
   return (
-    <button type="button" onClick={() => navegar(ir)} className="flex min-w-0 items-center gap-3 rounded-[14px] bg-card p-4 text-left outline-none transition-colors hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-ring">
+    <button type="button" onClick={() => navegar(ir)} className="flex min-w-0 flex-col items-start gap-2 rounded-[14px] bg-card p-3.5 text-left sm:flex-row sm:items-center sm:gap-3 sm:p-4 outline-none transition-colors hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-ring">
       <span className={cn("grid size-10 shrink-0 place-items-center rounded-full [&>svg]:size-5", tom === "negativo" ? "bg-destructive/[0.12] text-destructive" : tom === "aguardando" ? "bg-amber-500/[0.14] text-amber-600 dark:text-amber-400" : "bg-primary/[0.14] text-primary-ink")}>{icon}</span>
-      <span className="min-w-0">
+      <span className="w-full min-w-0">
         <span className="block truncate text-[13px] text-muted-foreground">{rotulo}</span>
-        <span className="block truncate text-2xl leading-tight font-semibold tracking-tight tabular-nums">{valor}</span>
+        <span className="block truncate text-xl leading-tight font-semibold sm:text-2xl tracking-tight tabular-nums">{valor}</span>
         <span className="block truncate text-xs text-muted-foreground">{detalhe}</span>
       </span>
     </button>

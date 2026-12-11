@@ -75,7 +75,7 @@ export function criarApp({ origens = [], prefixos = ['/api'], esquema = null } =
   api.use(express.json({ limit: '1mb' }));
   api.use(carregarSessao);
 
-  // Só no teste local: entrega o arquivo de um link temporário (online o link é do Supabase Storage).
+  // Entrega o arquivo de um link temporário: no teste local e no Google Drive (no Supabase Storage o link é dele).
   api.get('/arquivo-local', async (req, res) => {
     const d = lerToken(String(req.query.t ?? ''));
     if (!d?.k) return res.status(404).json({ erro: 'Link vencido. Abra o arquivo de novo.' });

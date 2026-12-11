@@ -130,8 +130,8 @@ function assinar(avisar: () => void) {
  * A ferramenta aberta: o desenho em azul (troca o degradê da forma, grafite no claro e branco no escuro, pelo azul do
  * sistema); o cartão fica igual.
  */
-const AZUL_EM_CIMA = "%232E9BFF";
-const AZUL_EMBAIXO = "%230079E8";
+const AZUL_EM_CIMA = "%23F5C82C";
+const AZUL_EMBAIXO = "%23E0A500";
 const FORMAS: [string, string][] = [
   ["stop-color='%235A5A5E'/%3E%3Cstop offset='1' stop-color='%233A3A3C'", `stop-color='${AZUL_EM_CIMA}'/%3E%3Cstop offset='1' stop-color='${AZUL_EMBAIXO}'`],
   ["offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23E8EBF1'", `offset='0' stop-color='${AZUL_EM_CIMA}'/%3E%3Cstop offset='1' stop-color='${AZUL_EMBAIXO}'`],

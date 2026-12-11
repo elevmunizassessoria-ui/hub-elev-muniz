@@ -125,7 +125,7 @@ export function OperacaoView({ operacaoId }: { operacaoId: number }) {
     <div className="h-full overflow-y-auto">
       <div className="flex w-full flex-col gap-4 p-4 lg:p-5">
         {/* Cabeçalho da operação */}
-        <section className="flex flex-wrap items-start gap-4 rounded-[14px] bg-card p-5">
+        <section className="flex flex-wrap items-start gap-4 rounded-[14px] bg-card p-4 sm:p-5">
           <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-text [&>svg]:size-6" aria-hidden>
             <FolderOpenIcon />
           </span>
@@ -141,7 +141,7 @@ export function OperacaoView({ operacaoId }: { operacaoId: number }) {
               {o.descricao && ` · ${o.descricao}`}
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
             {podeEditar && (
               <Button variant="secondary" onClick={() => setPerfil(true)}>
                 <FileStackIcon data-icon="inline-start" />

@@ -140,9 +140,9 @@ export function SimuladorView() {
 
 function Numero({ rotulo, valor, detalhe }: { rotulo: string; valor: string; detalhe?: string }) {
   return (
-    <div className="min-w-0 rounded-[14px] bg-card p-4">
+    <div className="min-w-0 rounded-[14px] bg-card p-3 sm:p-4">
       <p className="truncate text-[13px] text-muted-foreground">{rotulo}</p>
-      <p className="truncate text-xl leading-tight font-semibold tracking-tight tabular-nums">{valor}</p>
+      <p className="truncate text-base leading-tight sm:text-xl font-semibold tracking-tight tabular-nums">{valor}</p>
       {detalhe && <p className="truncate text-xs text-muted-foreground">{detalhe}</p>}
     </div>
   );

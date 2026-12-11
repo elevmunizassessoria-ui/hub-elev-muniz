@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { criarApp } from './app.js';
-import { configurarArmazenamento } from './arquivos.js';
+import { configurarArmazenamento, opcoesDrive } from './arquivos.js';
 import { conectarBanco } from './banco.js';
 import { definirSegredo } from './seguranca.js';
 
@@ -38,7 +38,12 @@ const url = process.env.DATABASE_URL || (await bancoLocal());
 // O PGlite atende uma conexão por vez.
 conectarBanco(url, process.env.DATABASE_URL ? {} : { max: 1, ssl: false });
 
-if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+// O Drive de verdade só no computador se pedir (HUB_ARQUIVOS=drive): o teste local não enche a pasta dos clientes.
+const drive = process.env.HUB_ARQUIVOS === 'drive' ? opcoesDrive((n) => process.env[n], '/api') : null;
+if (process.env.HUB_ARQUIVOS === 'drive' && !drive) throw new Error('HUB_ARQUIVOS=drive, mas faltam as variáveis GOOGLE_DRIVE_* no .env.');
+if (drive) {
+  configurarArmazenamento(drive);
+} else if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
   configurarArmazenamento({ tipo: 'supabase', url: process.env.SUPABASE_URL, chaveServico: process.env.SUPABASE_SERVICE_ROLE_KEY });
 } else {
   configurarArmazenamento({ tipo: 'local', pasta: path.join(pastaDados, 'Clientes') });

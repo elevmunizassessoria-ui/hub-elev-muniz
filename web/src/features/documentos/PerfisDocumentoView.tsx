@@ -10,10 +10,12 @@ import { ReportTable, type ReportColumn } from "@/components/ReportTable";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFerramentas } from "@/app/faixa";
 import { useMigalhas } from "@/app/migalhas";
+import { navegar } from "@/app/rotas";
 import { usePode } from "@/app/sessao";
 import { api } from "@/lib/api";
 import { plural } from "@/lib/formato";
@@ -28,7 +30,7 @@ const ETAPAS_INICIAIS = [
 
 /**
  * Predefinições de operação: etapas, prazos e documentos de cada tipo de operação. Antes "perfis de documentos": a lista de documentos de cada tipo de operação. Os documentos
- * são digitados livres aqui mesmo. Ao criar a operação de um cliente, o perfil vira a lista dela.
+ * são escolhidos entre os cadastrados em Documentos base. Ao criar a operação de um cliente, o perfil vira a lista dela.
  */
 export function PerfisDocumentoView() {
   useMigalhas([{ label: "Operações", caminho: "/operacoes" }, { label: "Predefinições" }]);
@@ -131,41 +133,48 @@ export function PerfisDocumentoView() {
   );
 }
 
-/** Um documento digitado livre: nome + Enter (ou Acrescentar). Sugere os que já existem. */
-export function CampoNovoDocumento({ sugestoes, onAcrescentar, id }: { sugestoes: string[]; onAcrescentar: (nome: string) => void; id: string }) {
-  const [nome, setNome] = useState("");
-  const acrescentar = () => {
-    if (!nome.trim()) return;
-    onAcrescentar(nome.trim());
-    setNome("");
-  };
+/**
+ * Escolher um documento da lista (pedido do dono, 09/12/2026): só os cadastrados em Modelos > Documentos base, agrupados,
+ * sem os que já estão na lista. Escolheu, entrou. Sem nenhum cadastrado, leva ao cadastro.
+ */
+export function EscolherDocumento({ tipos, usados, onEscolher, id, carregando = false }: { tipos: TipoDocumento[]; usados: Set<number>; onEscolher: (t: TipoDocumento) => void; id: string; carregando?: boolean }) {
+  const livres = tipos.filter((t) => !usados.has(t.id));
+  const grupos = new Map<string, TipoDocumento[]>();
+  for (const t of livres) grupos.set(t.grupo || "Outros", [...(grupos.get(t.grupo || "Outros") ?? []), t]);
+  if (!carregando && tipos.length === 0)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Nenhum documento cadastrado.{" "}
+        <button type="button" className="text-primary-ink hover:underline" onClick={() => navegar("/documentos/cadastrados")}>
+          Cadastrar em Documentos base
+        </button>
+      </p>
+    );
   return (
-    <div className="flex items-center gap-2">
-      <Input
-        id={id}
-        value={nome}
-        list={`${id}-lista`}
-        onChange={(e) => setNome(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            acrescentar();
-          }
-        }}
-        maxLength={120}
-        placeholder="Digite o nome do documento. Ex.: Alvará de funcionamento"
-        className="h-9"
-      />
-      <datalist id={`${id}-lista`}>
-        {sugestoes.map((n) => (
-          <option key={n} value={n} />
+    <Select
+      value=""
+      disabled={carregando || livres.length === 0}
+      onValueChange={(v) => {
+        const t = livres.find((x) => String(x.id) === v);
+        if (t) onEscolher(t);
+      }}
+    >
+      <SelectTrigger id={id} className="h-9 w-full">
+        <SelectValue placeholder={carregando ? "Carregando documentos…" : livres.length === 0 ? "Todos os documentos cadastrados já estão na lista" : "Escolha um documento cadastrado"} />
+      </SelectTrigger>
+      <SelectContent className="max-h-80">
+        {[...grupos.entries()].map(([grupo, lista]) => (
+          <SelectGroup key={grupo}>
+            <SelectLabel>{grupo}</SelectLabel>
+            {lista.map((t) => (
+              <SelectItem key={t.id} value={String(t.id)}>
+                {t.nome}
+              </SelectItem>
+            ))}
+          </SelectGroup>
         ))}
-      </datalist>
-      <Button type="button" variant="outline" className="h-9 shrink-0" disabled={!nome.trim()} onClick={acrescentar}>
-        <PlusIcon data-icon="inline-start" />
-        Acrescentar
-      </Button>
-    </div>
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -207,22 +216,10 @@ function PerfilForm({ perfil, onClose }: { perfil: PerfilDocumento | null; onClo
       return n;
     });
 
-  const usados = new Set(itens.map((i) => i.nome.toLowerCase()));
-  const sugestoes = (tipos.data?.tipos ?? []).map((t) => t.nome).filter((n) => !usados.has(n.toLowerCase()));
+  const usados = new Set(itens.flatMap((i) => (i.tipo_id ? [i.tipo_id] : [])));
 
-  const acrescentar = (texto: string) => {
-    if (usados.has(texto.toLowerCase())) {
-      toast.info(`"${texto}" já está na lista.`);
-      return;
-    }
-    const existente = (tipos.data?.tipos ?? []).find((t) => t.nome.toLowerCase() === texto.toLowerCase());
-    setItens((l) => [
-      ...l,
-      existente
-        ? { chave: `t${existente.id}`, tipo_id: existente.id, nome: existente.nome, obrigatorio: true, frente_verso: existente.frente_verso, exige_validade: existente.exige_validade }
-        : { chave: `n${Date.now()}`, tipo_id: null, nome: texto, obrigatorio: true, frente_verso: false, exige_validade: false },
-    ]);
-  };
+  const acrescentar = (t: TipoDocumento) =>
+    setItens((l) => (l.some((i) => i.tipo_id === t.id) ? l : [...l, { chave: `t${t.id}`, tipo_id: t.id, nome: t.nome, obrigatorio: true, frente_verso: t.frente_verso, exige_validade: t.exige_validade }]));
   const mudar = (chave: string, campos: Partial<ItemForm>) => setItens((l) => l.map((i) => (i.chave === chave ? { ...i, ...campos } : i)));
 
   const salvar = useMutation({
@@ -303,11 +300,11 @@ function PerfilForm({ perfil, onClose }: { perfil: PerfilDocumento | null; onClo
 
       <FormSection title={`Documentos (${itens.length})`} bodyClassName="">
         <div className="pb-3">
-          <CampoNovoDocumento id="pd-novo" sugestoes={sugestoes} onAcrescentar={acrescentar} />
-          <p className="mt-1.5 text-xs text-muted-foreground">Escreva o nome que quiser e aperte Enter. Se já existir um documento com esse nome, ele é reaproveitado.</p>
+          <EscolherDocumento id="pd-novo" tipos={tipos.data?.tipos ?? []} carregando={tipos.isPending} usados={usados} onEscolher={acrescentar} />
+          <p className="mt-1.5 text-xs text-muted-foreground">A lista traz os documentos cadastrados em Modelos › Documentos base.</p>
         </div>
         {itens.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Digite o nome do primeiro documento que este tipo de operação exige.</p>
+          <p className="text-sm text-muted-foreground">Escolha acima o primeiro documento que este tipo de operação exige.</p>
         ) : (
           <ol>
             {itens.map((i, n) => (

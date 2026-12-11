@@ -26,6 +26,14 @@ const novas = [];
 if (!/\bHUB_SEGREDO\b/.test(existentes)) novas.push(`HUB_SEGREDO=${crypto.randomBytes(48).toString('hex')}`);
 // Os endereços do site sempre seguem os daqui.
 novas.push(`HUB_ORIGENS=${ORIGENS}`, `HUB_SITE=${SITE}`);
+// Google Drive (scripts/ligar-drive.mjs grava no .env): com elas a função guarda os documentos no Drive.
+const arquivoEnv = path.join(raiz, '.env');
+const doEnv = fs.existsSync(arquivoEnv) ? fs.readFileSync(arquivoEnv, 'utf8') : '';
+const drive = ['GOOGLE_DRIVE_SCRIPT_URL', 'GOOGLE_DRIVE_SENHA']
+  .map((k) => doEnv.match(new RegExp(`^${k}=(.+)$`, 'm'))?.[1]?.trim() && `${k}=${doEnv.match(new RegExp(`^${k}=(.+)$`, 'm'))[1].trim()}`)
+  .filter(Boolean);
+if (drive.length === 2) novas.push(...drive);
+else if (drive.length) console.log('   Google Drive: faltam variáveis no .env; a função continua no Supabase Storage.');
 if (novas.length) {
   const arquivo = path.join(os.tmpdir(), `hub-vars-${process.pid}.env`);
   fs.writeFileSync(arquivo, `${novas.join('\n')}\n`, { mode: 0o600 });
@@ -34,7 +42,7 @@ if (novas.length) {
   } finally {
     fs.rmSync(arquivo, { force: true });
   }
-  console.log(`   criadas: ${novas.map((v) => v.split('=')[0]).join(', ')}`);
+  console.log(`   gravadas: ${novas.map((v) => v.split('=')[0]).join(', ')}`);
 } else {
   console.log('   já existiam.');
 }
