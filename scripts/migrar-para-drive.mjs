@@ -1,6 +1,6 @@
 // Copia os documentos que já estão no Supabase Storage (o Hub online) para o Google Drive, na estrutura
 // "Cliente/Operação/Documento.pdf", e cria a pasta de cada cliente e de cada operação (mesmo vazias).
-// Os dados de exemplo ficam de fora. Não apaga nada do Supabase. Pode rodar de novo: o que já está no Drive é pulado.
+// Os dados de exemplo ficam de fora (com --exemplos, entram também). Não apaga nada do Supabase. Pode rodar de novo: o que já está no Drive é pulado.
 //
 //   node --env-file-if-exists=.env scripts/migrar-para-drive.mjs --simular   (só mostra o que faria)
 //   node --env-file-if-exists=.env scripts/migrar-para-drive.mjs             (copia)
@@ -14,6 +14,7 @@ import { chaveSemAcentos, criarGuarda, FORMATOS, juntar, opcoesDrive } from '../
 const PROJETO = 'puziargokgigjfphxgrl';
 const URL_SUPABASE = `https://${PROJETO}.supabase.co`;
 const simular = process.argv.includes('--simular');
+const comExemplos = process.argv.includes('--exemplos');
 
 const opcoes = opcoesDrive((n) => process.env[n]);
 if (!opcoes) {
@@ -45,8 +46,8 @@ const drive = criarGuarda(opcoes);
 
 console.log(`\nPasta do Drive: "${await drive.nomeDaRaiz()}"${simular ? ' (simulação: nada é gravado)' : ''}\n`);
 
-// 1. Uma pasta por cliente e, dentro, uma por operação. Sem os clientes de exemplo.
-const clientes = (await ler('clientes?select=id,pasta,exemplo&order=pasta')).filter((c) => !c.exemplo);
+// 1. Uma pasta por cliente e, dentro, uma por operação. Sem os clientes de exemplo, salvo com --exemplos.
+const clientes = (await ler('clientes?select=id,pasta,exemplo&order=pasta')).filter((c) => comExemplos || !c.exemplo);
 const porId = new Map(clientes.map((c) => [c.id, c]));
 const operacoes = (await ler('operacoes?select=id,cliente_id,pasta&order=pasta')).filter((o) => porId.has(o.cliente_id));
 const opsValidas = new Set(operacoes.map((o) => o.id));

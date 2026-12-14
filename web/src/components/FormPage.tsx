@@ -65,7 +65,7 @@ export function FormPage({
         className="modal-central fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-48px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[12px] bg-background shadow-[0_24px_48px_-12px_rgb(0_0_0/0.32)] duration-200 animate-in fade-in zoom-in-[0.97] motion-reduce:animate-none"
       >
         <header data-cabecalho="" className="flex h-[52px] shrink-0 items-center gap-3 border-b bg-card pr-3 pl-5">
-          {/* O título e, embaixo dele, o subtítulo (a situação do registro), os dois no meio (dono, 09/12/2026). */}
+          {/* O título e, embaixo dele, o subtítulo (a situação do registro), os dois à esquerda (dono, 13/12/2026). */}
           <div data-titulos="" className="flex min-w-0 flex-1 flex-col">
             <h2 id={`${id}-titulo`} className="min-w-0 truncate text-[15px] font-semibold">
               {title}
@@ -170,6 +170,7 @@ export function FormField({
   required,
   error,
   help,
+  contador,
   span = 1,
   className,
   children,
@@ -179,6 +180,8 @@ export function FormField({
   required?: boolean;
   error?: ReactNode;
   help?: ReactNode;
+  /** Contagem de letras ("12/500"): embaixo do campo, à direita. */
+  contador?: string;
   span?: keyof typeof SPAN;
   className?: string;
   children: ReactNode;
@@ -209,23 +212,16 @@ export function FormField({
       )}
     >
       {name && (
-        // No computador o texto de ajuda fica embaixo do nome do campo, na coluna da esquerda (dono, 09/12/2026).
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col">
-          {htmlFor ? (
-            <label data-rotulo="" htmlFor={htmlFor} className={rotulo}>
-              {name}
-            </label>
-          ) : (
-            <span data-rotulo="" className={rotulo}>
-              {name}
-            </span>
-          )}
-          {help && !error && (
-            <p data-ajuda-rotulo="" className="hidden text-right text-xs leading-4 text-muted-foreground lg:-mt-1 lg:block">
-              {help}
-            </p>
-          )}
-        </div>
+        // A ajuda fica embaixo do campo, como no Conecta (dono, 13/12/2026: embaixo do nome ela ficava espremida).
+        htmlFor ? (
+          <label data-rotulo="" htmlFor={htmlFor} className={rotulo}>
+            {name}
+          </label>
+        ) : (
+          <span data-rotulo="" className={rotulo}>
+            {name}
+          </span>
+        )
       )}
       <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[5px]">
         {children}
@@ -233,8 +229,11 @@ export function FormField({
           <p className="text-xs text-destructive" role="alert">
             {error}
           </p>
-        ) : help ? (
-          <p className={cn("text-xs text-muted-foreground", name && "lg:hidden")}>{help}</p>
+        ) : help || contador ? (
+          <div className="flex items-start gap-3 text-xs leading-4 text-muted-foreground">
+            {help && <p data-ajuda="" className="min-w-0 flex-1">{help}</p>}
+            {contador && <span className="ml-auto shrink-0 tabular-nums">{contador}</span>}
+          </div>
         ) : null}
       </div>
     </div>

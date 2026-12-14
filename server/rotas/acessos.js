@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { MODULOS, NIVEIS, exigir, exigirLogin, lerPermissoes, pode, usuarioPublico } from '../acesso.js';
 import { agora, executar, todos, um } from '../banco.js';
 import { bool, emailValido, falha, inteiro, texto } from '../http.js';
-import { gerarHashSenha } from '../seguranca.js';
+import { gerarCodigoAleatorio, gerarHashSenha } from '../seguranca.js';
+import { mandarLinkDeSenha } from '../senhas.js';
 import { validarSenha } from './sessao.js';
 
 const rotas = Router();
@@ -47,15 +48,31 @@ async function restaAdminAtivo(semId) {
   return !!(await um('select id from usuarios where admin = 1 and ativo = 1 and id <> ?', semId));
 }
 
+// Usuário novo. Com "convite" (o normal, dono 14/12/2026), a pessoa recebe um e-mail para criar a própria senha;
+// até lá a conta tem uma senha sorteada que ninguém sabe. Sem convite, o administrador define a senha inicial.
 rotas.post('/usuarios', exigir('acessos', 'editar'), async (req, res) => {
   const d = await lerDadosUsuario(req, null);
-  validarSenha(req.body.senha);
+  const convite = bool(req.body.convite);
+  if (!convite) validarSenha(req.body.senha);
+  const senha = convite ? gerarCodigoAleatorio(32) : req.body.senha;
   const t = agora();
   const { lastInsertRowid } = await executar(
     'insert into usuarios (nome, email, senha_hash, admin, perfil_acesso_id, ativo, trocar_senha, repasse_pct, criado_em, atualizado_em) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    d.nome, d.email, gerarHashSenha(req.body.senha), d.admin ? 1 : 0, d.perfil, d.ativo ? 1 : 0, bool(req.body.trocar_senha) ? 1 : 0, d.repasse, t, t,
+    d.nome, d.email, gerarHashSenha(senha), d.admin ? 1 : 0, d.perfil, d.ativo ? 1 : 0, !convite && bool(req.body.trocar_senha) ? 1 : 0, d.repasse, t, t,
   );
-  res.json({ usuario: await usuarioPublico(await um('select * from usuarios where id = ?', lastInsertRowid)) });
+  const u = await um('select * from usuarios where id = ?', lastInsertRowid);
+  const envio = convite ? await mandarLinkDeSenha(u, 'convite', { responderPara: req.usuario.email }) : undefined;
+  res.json({ usuario: await usuarioPublico(u), envio });
+});
+
+// Manda de novo o link de criar a senha (convite que venceu, ou para a pessoa trocar a senha sozinha).
+rotas.post('/usuarios/:id/convite', exigir('acessos', 'editar'), async (req, res) => {
+  const atual = await um('select * from usuarios where id = ?', Number(req.params.id));
+  if (!atual) falha(404, 'Usuário não encontrado.');
+  if (atual.admin && !req.usuario.admin) falha(403, 'Só um administrador pode mandar link de senha para outro administrador.');
+  if (!atual.ativo) falha(400, 'O acesso desta pessoa está bloqueado. Libere o acesso antes.');
+  const tipo = atual.ultimo_acesso_em ? 'recuperar' : 'convite';
+  res.json({ envio: await mandarLinkDeSenha(atual, tipo, { responderPara: req.usuario.email }) });
 });
 
 rotas.put('/usuarios/:id', exigir('acessos', 'editar'), async (req, res) => {

@@ -37,16 +37,19 @@ const DOT: Record<StatusTone, string> = {
  *
  *   <StatusPill tone="aguardando">A receber</StatusPill>
  */
-export function StatusPill({ tone, children, icon, className }: { tone: StatusTone; children: ReactNode; icon?: ReactNode; className?: string }) {
+export function StatusPill({ tone, children, icon, className, caixa = false }: { tone: StatusTone; children: ReactNode; icon?: ReactNode; className?: string; caixa?: boolean }) {
   return (
     <span
+      data-status-ponto={caixa ? undefined : ""}
       className={cn(
         "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0",
         TONE[tone],
+        // No PC, como no Conecta: só a bolinha e o nome, sem o fundo (caixa: mantém o selo).
+        caixa ? "lg:rounded-[6px]" : "lg:h-auto lg:rounded-none lg:!bg-transparent lg:px-0 lg:text-[13px] lg:font-normal lg:!text-foreground",
         className,
       )}
     >
-      {icon ?? <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} aria-hidden />}
+      {icon ?? <span className={cn("size-1.5 shrink-0 rounded-full", !caixa && "lg:size-2", DOT[tone])} aria-hidden />}
       {children}
     </span>
   );

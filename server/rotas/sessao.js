@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { exigirLogin, marcarAcesso, usuarioPublico } from '../acesso.js';
 import { agora, executar, lerConfiguracoes, um } from '../banco.js';
 import { emailValido, falha, texto } from '../http.js';
+import { emailLigado } from '../email.js';
 import { conferirSenha, criarToken, gerarHashSenha } from '../seguranca.js';
+import { mandarLinkDeSenha, usuarioDoLink } from '../senhas.js';
 
 const rotas = Router();
 
@@ -64,6 +66,39 @@ rotas.post('/entrar', async (req, res) => {
   }
   if (!u.ativo) falha(403, 'Seu acesso está bloqueado. Fale com o administrador.');
   tentativas.delete(ip);
+  const token = await abrirSessao(u);
+  res.json({ usuario: await usuarioPublico(u), token });
+});
+
+// Esqueci a senha: manda o link de trocar para o e-mail, se ele for de um usuário ativo. A resposta é sempre a
+// mesma, para não contar quem tem cadastro. Conta nas tentativas por IP, como o login.
+rotas.post('/esqueci', async (req, res) => {
+  const ip = req.ip || '';
+  conferirTentativas(ip);
+  errou(ip);
+  const email = String(req.body.email ?? '').trim().toLowerCase();
+  if (!emailValido(email)) falha(400, 'Digite o seu e-mail.');
+  if (!emailLigado()) falha(503, 'O envio de e-mails não está ligado. Fale com o administrador.');
+  const u = await um('select * from usuarios where lower(email) = ?', email);
+  if (u && u.ativo) {
+    const r = await mandarLinkDeSenha(u, 'recuperar');
+    if (!r.enviado) console.error(`Esqueci a senha: e-mail não enviado para ${email}: ${r.erro}`);
+  }
+  res.json({ ok: true });
+});
+
+// O link de senha (convite ou esqueci): quem é e o que a tela mostra.
+rotas.get('/link-senha/:token', async (req, res) => {
+  const { usuario, tipo } = await usuarioDoLink(req.params.token);
+  res.json({ nome: usuario.nome, email: usuario.email, tipo, empresa_nome: lerConfiguracoes().empresa_nome });
+});
+
+// Cria a senha pelo link e já entra no sistema. O link para de valer (a senha mudou).
+rotas.post('/link-senha/:token', async (req, res) => {
+  const { usuario } = await usuarioDoLink(req.params.token);
+  validarSenha(req.body.senha);
+  await executar('update usuarios set senha_hash = ?, trocar_senha = 0, atualizado_em = ? where id = ?', gerarHashSenha(req.body.senha), agora(), usuario.id);
+  const u = await um('select * from usuarios where id = ?', usuario.id);
   const token = await abrirSessao(u);
   res.json({ usuario: await usuarioPublico(u), token });
 });

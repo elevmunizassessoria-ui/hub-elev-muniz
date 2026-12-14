@@ -12,6 +12,7 @@ import {
 import { useReportSelection } from "@/components/report-selection";
 import { cn } from "@/lib/utils";
 import { useFaixaStore, type Ferramenta, type GrupoFaixa } from "./faixa";
+import { useMigalhasStore } from "./migalhas";
 import { ABAS, itemAtual, type NavAba, type NavItem } from "./nav";
 import { navegar, useRota } from "./rotas";
 import { pode, useSessao } from "./sessao";
@@ -26,7 +27,7 @@ import { pode, useSessao } from "./sessao";
 type Usuario = Parameters<typeof pode>[0];
 
 /** As abas que o perfil pode abrir, só com as telas liberadas. */
-function abasLiberadas(usuario: Usuario): NavAba[] {
+export function abasLiberadas(usuario: Usuario): NavAba[] {
   return ABAS.map((a) => ({ ...a, grupos: a.grupos.map((g) => ({ ...g, itens: g.itens.filter((i) => pode(usuario, i.modulo)) })).filter((g) => g.itens.length) })).filter(
     (a) => a.grupos.length > 0,
   );
@@ -102,7 +103,8 @@ const RotuloAba = ({ texto }: { texto: string }) => (
 
 const classeAba = (ativa: boolean) =>
   cn(
-    "relative h-5 shrink-0 rounded-[10px] px-2.5 text-[13px] leading-5 whitespace-nowrap text-pz-t1 outline-none hover:font-bold",
+    // No celular a aba é mais alta, para o dedo (dono, 14/12/2026: "usar 100% no mobile").
+    "relative h-8 shrink-0 rounded-[10px] px-3 text-[14px] leading-8 whitespace-nowrap text-pz-t1 outline-none hover:font-bold md:h-5 md:px-2.5 md:text-[13px] md:leading-5",
     "active:bg-pz-clicado focus-visible:z-10 focus-visible:shadow-pz-foco aria-expanded:bg-pz-escolhido",
     ativa ? "font-bold text-primary-text hover:text-primary-text" : "font-normal",
   );
@@ -165,11 +167,12 @@ export function AppTabs({ semFaixa = false }: { semFaixa?: boolean }) {
   }, [atual?.aba.id]);
 
   return (
-    <div className="relative z-30 shrink-0">
+    // No celular a linha de abas dá lugar à barra de baixo (BarraCelular).
+    <div className="relative z-30 shrink-0 max-md:hidden">
       <nav
         ref={refAbas}
         aria-label="Navegação principal"
-        className="flex h-[30px] shrink-0 items-center overflow-x-auto border-b border-pz-linha bg-pz-abas px-[11px] [scrollbar-width:none]"
+        className="flex h-11 shrink-0 items-center overflow-x-auto border-b border-pz-linha bg-pz-abas px-[7px] [scrollbar-width:none] md:h-[30px] md:px-[11px]"
       >
         {abas.map((a, i) => (
           <div key={a.id} className="relative flex items-center">
@@ -192,18 +195,32 @@ function variante(t: Ferramenta, alternancia: boolean): "default" | "outline" | 
   return "outline";
 }
 
-function BotaoDaTela({ t, alternancia }: { t: Ferramenta; alternancia: boolean }) {
+/** O botão de adicionar da tela: no celular vira o botão redondo "+" flutuando no canto, como num aplicativo. */
+const ehAdicionar = (t: Ferramenta) => t.id === "add" || t.id === "novo" || /^(Adicionar|Novo|Nova)\b/.test(t.label);
+const CLASSE_FAB =
+  "max-md:fixed max-md:right-4 max-md:bottom-[calc(84px+max(10px,env(safe-area-inset-bottom)))] max-md:z-40 max-md:size-14 max-md:rounded-full max-md:p-0 max-md:shadow-[0_10px_24px_-6px_rgb(0_0_0/0.35)] max-md:[&_svg]:size-6";
+
+function BotaoDaTela({ t, alternancia, fab = false }: { t: Ferramenta; alternancia: boolean; fab?: boolean }) {
   const Icone = t.icon;
   const rosto = (
     <>
       <Icone />
-      {t.label}
+      {fab ? <span className="max-md:sr-only">{t.label}</span> : t.label}
     </>
   );
   // A escolha marcada (aria-pressed): branca, com o nome em azul (index.css).
   if (!t.menu) {
     return (
-      <Button type="button" size="lg" variant={variante(t, alternancia)} disabled={t.disabled} aria-pressed={alternancia ? !!t.ativo : undefined} onClick={t.run}>
+      <Button
+        type="button"
+        size="lg"
+        variant={variante(t, alternancia)}
+        disabled={t.disabled}
+        aria-pressed={alternancia ? !!t.ativo : undefined}
+        data-fab={fab ? "" : undefined}
+        className={fab ? CLASSE_FAB : undefined}
+        onClick={t.run}
+      >
         {rosto}
       </Button>
     );
@@ -245,18 +262,44 @@ export function CabecalhoDaTela({ soSelecao = false }: { soSelecao?: boolean }) 
       ]
     : [];
   const grupos = [...(soSelecao ? [] : daTela), ...selecao].filter((g) => g.ferramentas.length);
-  if (!grupos.length) return null;
+  const titulo = useMigalhasStore((s) => s.migalhas.at(-1)?.label);
+  // No celular o nome da tela aparece sempre, grande, como num aplicativo; no computador só com botões ao lado.
+  if (!grupos.length && (soSelecao || !titulo)) return null;
+  // O primeiro "Adicionar" vira o botão redondo do celular (some enquanto há linhas marcadas).
+  const fab = count ? undefined : grupos.flatMap((g) => g.ferramentas).find((t) => !t.menu && ehAdicionar(t));
   return (
-    <div role="toolbar" aria-label="Ferramentas da tela" className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 px-4 pt-3.5 lg:px-[18px]">
+    <div
+      role="toolbar"
+      aria-label="Ferramentas da tela"
+      className={cn("flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 px-4 pt-3.5 lg:px-[18px]", !grupos.length && "md:hidden")}
+    >
+      {/* O nome da tela à esquerda, os botões à direita, como o cabeçalho das telas do Conecta. No celular, o nome numa linha só dele. */}
+      {titulo && !soSelecao && (
+        <h1 className="mr-auto min-w-0 truncate pl-1 text-[26px] leading-8 font-bold tracking-tight text-pz-t1 max-md:flex-1 md:max-lg:basis-full md:pl-0.5 md:text-lg md:leading-7 md:font-semibold md:tracking-normal lg:pl-1.5 lg:text-[21px]">
+          {titulo}
+        </h1>
+      )}
       {grupos.map((g, i) => {
         // Um grupo de alternância (ex.: Aguardando, Aprovados, Recusados): só um fica marcado.
         const alternancia = g.ferramentas.some((t) => t.ativo !== undefined);
+        // As ações das linhas marcadas: no celular, numa barra presa embaixo da tela, sempre à mão (dono, 14/12/2026).
+        const daSelecao = count > 0 && g === selecao[0];
         return (
           <Fragment key={`${g.titulo}-${i}`}>
-            {i > 0 && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-pz-linha" />}
-            <div role="group" aria-label={g.titulo} className="flex flex-wrap items-center gap-2">
+            {i > 0 && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-pz-linha max-md:hidden" />}
+            <div
+              role="group"
+              aria-label={g.titulo}
+              data-barra-selecao={daSelecao ? "" : undefined}
+              className={cn(
+                "flex flex-wrap items-center gap-2",
+                daSelecao &&
+                  "max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(80px+max(10px,env(safe-area-inset-bottom)))] max-md:z-40 max-md:flex-nowrap max-md:overflow-x-auto max-md:rounded-[20px] max-md:border max-md:border-black/[0.06] max-md:bg-card max-md:px-3 max-md:py-2.5 max-md:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)] max-md:[scrollbar-width:none] dark:max-md:border-white/10",
+              )}
+            >
+              {daSelecao && <span className="mr-1 shrink-0 text-[13px] font-semibold whitespace-nowrap md:hidden">{g.titulo}</span>}
               {g.ferramentas.map((t) => (
-                <BotaoDaTela key={t.id} t={t} alternancia={alternancia} />
+                <BotaoDaTela key={t.id} t={t} alternancia={alternancia} fab={t === fab} />
               ))}
             </div>
           </Fragment>

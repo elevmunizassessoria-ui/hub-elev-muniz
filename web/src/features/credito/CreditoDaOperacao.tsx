@@ -39,7 +39,7 @@ export function CreditoDaOperacao({ operacaoId }: { operacaoId: number }) {
         )}
         <span className="ml-auto flex items-center gap-3">
           {editar && (
-            <button type="button" onClick={() => setNova(true)} className="flex items-center gap-1 text-sm text-primary-text outline-none hover:underline focus-visible:underline">
+            <button type="button" data-toque onClick={() => setNova(true)} className="flex items-center gap-1 text-sm text-primary-text outline-none hover:underline focus-visible:underline">
               <PlusIcon className="size-3.5" /> Nova proposta
             </button>
           )}

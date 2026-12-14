@@ -1,6 +1,7 @@
 // Ponte do Hub Elev Muniz com o Google Drive (dono, 11/12/2026).
 // Roda na conta Google dona da pasta, como "App da Web" do Apps Script (script.google.com).
-// O Hub manda pedidos com a senha abaixo; o script grava, lê, move e renomeia na pasta dos clientes:
+// O Hub manda pedidos com a senha abaixo; o script grava, lê, move e renomeia na pasta dos clientes
+// e manda o e-mail do pedido de documentos ao cliente:
 //   <pasta>/Cliente/Operação/Documento.pdf
 //
 // Não edite à mão: scripts/ligar-drive.mjs gera este arquivo com a senha e a pasta já preenchidas.
@@ -8,6 +9,12 @@
 var SENHA = '__SENHA__';
 var PASTA = '__PASTA__';
 var TIPO_PASTA = 'application/vnd.google-apps.folder';
+
+// Rode esta função uma vez pelo botão Executar: o Google pede a permissão de usar o Drive e de enviar e-mail.
+function autorizar() {
+  Logger.log('Pasta: ' + DriveApp.getFolderById(PASTA).getName());
+  Logger.log('E-mails que ainda dá para mandar hoje: ' + MailApp.getRemainingDailyQuota());
+}
 
 function doPost(e) {
   var saida;
@@ -30,6 +37,15 @@ function executar(p) {
   switch (p.acao) {
     case 'raiz':
       return DriveApp.getFolderById(PASTA).getName();
+    case 'email': {
+      // O pedido de documentos ao cliente, mandado pela conta dona do script.
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.para || '')) throw new Error('E-mail do cliente inválido.');
+      if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Acabou o limite de e-mails do Google por hoje.');
+      var opcoes = { to: p.para, subject: p.assunto, body: p.texto, htmlBody: p.html, name: p.nome || 'Hub Elev Muniz' };
+      if (p.responderPara) opcoes.replyTo = p.responderPara;
+      MailApp.sendEmail(opcoes);
+      return true;
+    }
     case 'salvar':
       return comTrava(function () {
         var pai = pasta(dir(p.caminho), true);

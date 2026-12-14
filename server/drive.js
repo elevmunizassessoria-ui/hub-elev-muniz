@@ -11,31 +11,34 @@
 import { Buffer } from 'node:buffer';
 import { criarToken } from './seguranca.js';
 
+/** Um pedido à ponte do Google (scripts/drive/Codigo.gs). Também manda os e-mails (server/email.js). */
+export async function chamarScript(url, senha, acao, dados = {}) {
+  let r;
+  try {
+    // O script responde com um redirecionamento para o resultado; o fetch segue sozinho.
+    r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ senha, acao, ...dados }) });
+  } catch (erro) {
+    throw new Error(`Google fora do ar: ${erro.message}`);
+  }
+  const texto = await r.text();
+  let j;
+  try {
+    j = JSON.parse(texto);
+  } catch {
+    throw new Error(`Google: o script não respondeu como esperado (${r.status}). Confira se ele está publicado para "Qualquer pessoa".`);
+  }
+  if (!j.ok) {
+    const erro = new Error(`Google: ${j.erro}`);
+    if (/não encontrado/i.test(j.erro)) erro.status = 404;
+    throw erro;
+  }
+  return j.r;
+}
+
 export function guardaDrive({ url, senha, enderecoApi = '/api' }) {
   if (!url || !senha) throw new Error('Google Drive: faltam o endereço do script e a senha.');
 
-  async function chamar(acao, dados = {}) {
-    let r;
-    try {
-      // O script responde com um redirecionamento para o resultado; o fetch segue sozinho.
-      r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ senha, acao, ...dados }) });
-    } catch (erro) {
-      throw new Error(`Google Drive fora do ar: ${erro.message}`);
-    }
-    const texto = await r.text();
-    let j;
-    try {
-      j = JSON.parse(texto);
-    } catch {
-      throw new Error(`Google Drive: o script não respondeu como esperado (${r.status}). Confira se ele está publicado para "Qualquer pessoa".`);
-    }
-    if (!j.ok) {
-      const erro = new Error(`Google Drive: ${j.erro}`);
-      if (/não encontrado/i.test(j.erro)) erro.status = 404;
-      throw erro;
-    }
-    return j.r;
-  }
+  const chamar = (acao, dados) => chamarScript(url, senha, acao, dados);
 
   return {
     // No Drive a chave é o próprio caminho, com acentos: "Acme Logística/Operação Santos/Contrato.pdf".

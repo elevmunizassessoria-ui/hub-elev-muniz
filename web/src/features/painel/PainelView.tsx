@@ -178,7 +178,7 @@ function Cartao({ titulo, acao, ir, corpo, children }: { titulo: string; acao?: 
       <header className="flex h-11 items-center border-b px-4">
         <h2 className="flex-1 truncate text-[15px] font-semibold">{titulo}</h2>
         {acao && ir && (
-          <button type="button" onClick={() => navegar(ir)} className="rounded-sm text-[13px] text-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+          <button type="button" data-toque onClick={() => navegar(ir)} className="rounded-sm text-[13px] text-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
             {acao}
           </button>
         )}

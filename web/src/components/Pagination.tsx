@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
 
@@ -22,6 +22,25 @@ export interface Pager<T> {
   /** Rows a page: the list's "Por página" on the PC, always `PAGE_SIZE` below 1024 px. */
   pageSize: number;
   setPageSize: (size: number) => void;
+  /** No celular (abaixo de 768 px) não há páginas: a lista cresce sozinha ao rolar até o fim. */
+  celular: boolean;
+  /** Mostra mais linhas no celular. */
+  mais: () => void;
+}
+
+/*
+ * No celular não tem paginação (dono, 14/12/2026: "a parte de paginação do mobile não precisa"): a lista mostra as
+ * primeiras linhas e vai trazendo mais sozinha quando o fim chega perto, como o feed de um aplicativo.
+ */
+const CELULAR = "(max-width: 767.98px)";
+const LOTE_CELULAR = 40;
+const assinarCelular = (aviso: () => void) => {
+  const m = window.matchMedia(CELULAR);
+  m.addEventListener("change", aviso);
+  return () => m.removeEventListener("change", aviso);
+};
+function useCelular() {
+  return useSyncExternalStore(assinarCelular, () => window.matchMedia(CELULAR).matches, () => false);
 }
 
 /**
@@ -37,6 +56,9 @@ export interface Pager<T> {
  */
 export function usePagination<T>(items: readonly T[], resetKey: string, list?: string): Pager<T> {
   const phone = useIsPhone();
+  const celular = useCelular();
+  const [lote, setLote] = useState({ n: LOTE_CELULAR, key: resetKey });
+  const mostrar = lote.key === resetKey ? lote.n : LOTE_CELULAR;
   const [chosen, setChosen] = useState(() => (list && chosenSizes.get(list)) || PAGE_SIZE);
   const pageSize = phone ? PAGE_SIZE : chosen;
   const [state, setState] = useState({ page: 0, key: resetKey });
@@ -45,7 +67,20 @@ export function usePagination<T>(items: readonly T[], resetKey: string, list?: s
   useEffect(() => {
     if (state.key !== resetKey) setState({ page: 0, key: resetKey });
   }, [state.key, resetKey]);
+  if (celular) {
+    return {
+      page: 0,
+      setPage: () => {},
+      rows: items.slice(0, mostrar),
+      pageSize: mostrar,
+      setPageSize: () => {},
+      celular: true,
+      mais: () => setLote({ n: mostrar + LOTE_CELULAR, key: resetKey }),
+    };
+  }
   return {
+    celular: false,
+    mais: () => {},
     page,
     setPage: (p: number) => setState({ page: clampPage(p, items.length, pageSize), key: resetKey }),
     rows: items.slice(page * pageSize, page * pageSize + pageSize),
@@ -72,6 +107,7 @@ const BUTTON =
  */
 export function Pagination<T>({ pager, total, className }: { pager: Pager<T>; total: number; className?: string }) {
   const phone = useIsPhone();
+  if (pager.celular) return <MaisAoRolar pager={pager} total={total} />;
   if (!phone) return <PcPagination pager={pager} total={total} className={className} />;
   const { page, pageSize } = pager;
   const pages = pageCount(total, pageSize);
@@ -120,6 +156,26 @@ export function Pagination<T>({ pager, total, className }: { pager: Pager<T>; to
       </p>
     </nav>
   );
+}
+
+/** O fim da lista no celular: quando aparece na tela, traz mais linhas. Sem botões nem números de página. */
+function MaisAoRolar<T>({ pager, total }: { pager: Pager<T>; total: number }) {
+  const fim = useRef<HTMLDivElement>(null);
+  const falta = pager.rows.length < total;
+  const { mais } = pager;
+  useEffect(() => {
+    const el = fim.current;
+    if (!el || !falta) return;
+    // A lista rola dentro da caixa da tabela (logo antes deste marcador): o que se vigia é o último cartão dela.
+    let caixa: Element | null = el.previousElementSibling;
+    while (caixa && !caixa.querySelector("ul[aria-label] > li")) caixa = caixa.previousElementSibling;
+    const ultimo = caixa?.querySelector("ul[aria-label] > li:last-child");
+    const rola = caixa && /(auto|scroll)/.test(getComputedStyle(caixa).overflowY) ? caixa : null;
+    const olho = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && mais(), { root: rola, rootMargin: "0px 0px 600px 0px" });
+    olho.observe(ultimo ?? el);
+    return () => olho.disconnect();
+  }, [falta, mais, pager.rows.length]);
+  return <div ref={fim} aria-hidden className={cn("shrink-0", falta ? "h-10" : "h-2")} />;
 }
 
 /** A button of the PC's pager: 32 px, 13 px, a capsule as the kit's buttons, transparent; a word one grey and a little wider. */

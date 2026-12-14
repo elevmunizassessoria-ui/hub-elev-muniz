@@ -237,7 +237,7 @@ function RespostaForm({ proposta: p, onClose }: { proposta: Proposta; onClose: (
   );
   return (
     <FormPage title={`Resposta do parceiro · ${p.codigo}`} largura={576} onBack={onClose} busy={salvar.isPending} onSubmit={() => salvar.mutate(undefined)}>
-      <FormSection title={`${p.cliente_nome} · ${p.parceiro_nome}`} columns={2}>
+      <FormSection title={`${p.cliente_nome} · ${p.parceiro_nome}`} columns={1}>
         <FormField label="Resposta" required span="full">
           <Escolha value={d.situacao} onChange={(v) => set("situacao", v)} options={[{ value: "aprovada", label: "Aprovada" }, { value: "contraproposta", label: "Contraproposta" }, { value: "recusada", label: "Recusada" }]} />
         </FormField>
@@ -278,7 +278,7 @@ function LiberarForm({ proposta: p, onClose }: { proposta: Proposta; onClose: ()
       footerNote={`Comissão: ${dinheiro(comissao)}`}
       onSubmit={() => (valor > 0 ? salvar.mutate(undefined) : toast.error("Informe o valor liberado."))}
     >
-      <FormSection title={`${p.cliente_nome} · ${p.parceiro_nome}`} columns={2}>
+      <FormSection title={`${p.cliente_nome} · ${p.parceiro_nome}`} columns={1}>
         <FormField label="Valor liberado (R$)" htmlFor="lb-valor" required>
           <Input id="lb-valor" {...dinheiroAttrs} {...campo("valor")} />
         </FormField>
@@ -398,7 +398,7 @@ function AnaliseForm({ analise: a, base, onClose }: { analise: Analise | null; b
         <FormField label="Faturamento anual (R$)" htmlFor="an-fat"><Input id="an-fat" {...dinheiroAttrs} {...campo("faturamento")} /></FormField>
         <FormField label="Dívida total (R$)" htmlFor="an-div"><Input id="an-div" {...dinheiroAttrs} {...campo("divida")} /></FormField>
         <FormField label="Lucro líquido (R$)" htmlFor="an-luc"><Input id="an-luc" {...dinheiroAttrs} {...campo("lucro")} /></FormField>
-        <FormField label="Capacidade mensal de pagamento (R$)" htmlFor="an-cap"><Input id="an-cap" {...dinheiroAttrs} {...campo("capacidade")} /></FormField>
+        <FormField label="Capacidade mensal (R$)" htmlFor="an-cap"><Input id="an-cap" {...dinheiroAttrs} {...campo("capacidade")} /></FormField>
       </FormSection>
       <FormSection title="Consultas" columns={2}>
         <FormField label="Score (0 a 1000)" htmlFor="an-sc"><Input id="an-sc" inputMode="numeric" {...campo("score")} /></FormField>
@@ -566,7 +566,7 @@ function ComplianceForm({ linha: l, onClose }: { linha: LinhaCompliance; onClose
   return (
     <FormPage title={`Compliance · ${l.cliente_nome}`} largura={576} onBack={onClose} busy={salvar.isPending} onSubmit={() => salvar.mutate(undefined)}
       footerNote={l.atualizado_em ? `Última revisão: ${dataBR(l.atualizado_em)} por ${l.atualizado_por}` : undefined}>
-      <FormSection title="Conferências" columns={2}>
+      <FormSection title="Conferências" columns={1}>
         {ITENS.map((i) => (
           <FormField key={i.k} label={i.label}>
             <Escolha value={d[i.k]} onChange={(v) => set(i.k, v as EstadoItem)} options={["Ok", "Atenção", "Falta"].map((x) => ({ value: x, label: x }))} />
@@ -644,7 +644,7 @@ function ComissaoForm({ comissao: k, onClose }: { comissao: Comissao; onClose: (
   return (
     <FormPage title={`Comissão · ${k.proposta_codigo}`} largura={576} onBack={onClose} busy={salvar.isPending} onSubmit={() => salvar.mutate(undefined)}
       footerNote={`Comissão ${dinheiro(valor)} · repasse ${dinheiro(repasse)}`}>
-      <FormSection title={`${k.cliente_nome} · liberado ${dinheiro(k.base_centavos)}`} columns={2}>
+      <FormSection title={`${k.cliente_nome} · liberado ${dinheiro(k.base_centavos)}`} columns={1}>
         <FormField label="Comissão do parceiro (%)" htmlFor="cm-p"><Input id="cm-p" inputMode="decimal" {...campo("percentual")} /></FormField>
         <FormField label={`Repasse a ${k.consultor_nome || "consultor"} (%)`} htmlFor="cm-r"><Input id="cm-r" inputMode="decimal" {...campo("repasse_pct")} /></FormField>
         <FormField label="Previsão de recebimento" htmlFor="cm-pv"><Input id="cm-pv" type="date" {...campo("previsao")} /></FormField>
@@ -716,8 +716,8 @@ function MetaForm({ meta: m, mes, onClose }: { meta: Meta | null; mes: string; o
     <FormPage title={m ? `Meta de ${m.consultor}` : "Definir meta"} largura={576} onBack={onClose} busy={salvar.isPending}
       onSubmit={() => (d.consultor_id ? salvar.mutate(undefined) : toast.error("Escolha o consultor."))}
       footerNote="Valor em branco ou zero retira a meta do mês.">
-      <FormSection title="Meta" columns={2}>
-        <FormField label="Consultor" required span="full">
+      <FormSection title="Meta" columns={1}>
+        <FormField label="Consultor" required>
           <Escolha value={d.consultor_id} onChange={(v) => set("consultor_id", v)} disabled={!!m} placeholder="Escolha o consultor" options={(op?.consultores ?? (m ? [{ id: m.consultor_id, nome: m.consultor }] : [])).map((u) => ({ value: String(u.id), label: u.nome }))} />
         </FormField>
         <FormField label="Mês" htmlFor="mt-mes"><Input id="mt-mes" type="month" {...campo("mes")} /></FormField>

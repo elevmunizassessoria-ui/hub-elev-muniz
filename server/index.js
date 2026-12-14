@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { criarApp } from './app.js';
+import { configurarEmail } from './email.js';
 import { configurarArmazenamento, opcoesDrive } from './arquivos.js';
 import { conectarBanco } from './banco.js';
 import { definirSegredo } from './seguranca.js';
@@ -41,6 +42,9 @@ conectarBanco(url, process.env.DATABASE_URL ? {} : { max: 1, ssl: false });
 // O Drive de verdade só no computador se pedir (HUB_ARQUIVOS=drive): o teste local não enche a pasta dos clientes.
 const drive = process.env.HUB_ARQUIVOS === 'drive' ? opcoesDrive((n) => process.env[n], '/api') : null;
 if (process.env.HUB_ARQUIVOS === 'drive' && !drive) throw new Error('HUB_ARQUIVOS=drive, mas faltam as variáveis GOOGLE_DRIVE_* no .env.');
+// E-mail do pedido de documentos: pela mesma ponte do Google, também no computador.
+configurarEmail((n) => process.env[n]);
+
 if (drive) {
   configurarArmazenamento(drive);
 } else if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {

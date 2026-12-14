@@ -250,7 +250,7 @@ export function TransferirDialog({ operacao: o, onClose }: { operacao: Pick<Oper
                 options={(consultores.data?.consultores ?? []).filter((c) => c.id !== o.consultor_id).map((c) => ({ value: String(c.id), label: `${c.nome} (${c.operacoes_ativas} ativas)` }))}
               />
             </FormField>
-            <FormField label="Motivo" htmlFor="tr-motivo" required help={`${motivo.length}/500`}>
+            <FormField label="Motivo" htmlFor="tr-motivo" required contador={`${motivo.length}/500`}>
               <Textarea id="tr-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} placeholder="Ex.: consultor de férias até o fim do mês." />
             </FormField>
             {erro && (

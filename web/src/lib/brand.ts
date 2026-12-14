@@ -2,4 +2,4 @@
 export const APP_NAME = "Hub Elev Muniz";
 
 /** A linha embaixo do nome (login). */
-export const APP_TAGLINE = "Gestão de documentos de clientes";
+export const APP_TAGLINE = "Clientes, crédito, documentos e financeiro";

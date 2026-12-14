@@ -36,7 +36,7 @@ export function StatusBar() {
   return (
     // Hidden while both of its places are empty.
     // With rows selected on a shorter bar (below 1536 px) their sum takes the counts' place: the page's sums always show.
-    <footer className="hidden h-10 shrink-0 items-center gap-4 border-t border-pz-linha bg-pz-titulo px-5 text-[13px] has-[>div>*]:flex max-2xl:has-[#status-bar-selection>*]:[&_section>span]:hidden">
+    <footer className="hidden h-10 shrink-0 items-center gap-4 border-t border-pz-linha bg-pz-titulo px-5 text-[13px] has-[>div>*]:flex max-md:!hidden max-md:has-[dl]:!flex max-md:border-0 max-md:bg-transparent max-md:h-auto max-md:min-h-10 max-md:px-4 max-md:py-2 max-2xl:has-[#status-bar-selection>*]:[&_section>span]:hidden">
       <div id={STATUS_BAR_ID} className="flex min-w-0 items-center overflow-hidden empty:hidden" />
       <div id={STATUS_SELECTION_ID} className="flex shrink-0 items-center empty:hidden" />
       <div id={STATUS_PAGER_ID} className="ml-auto flex shrink-0 items-center empty:hidden" />
@@ -87,7 +87,7 @@ export function StatsLine({
       ))}
       {summary && summary.length > 0 && (
         // In the status bar first, at its left (the owner's of 2026-11-03: the sums where the month was).
-        <dl className={cn("flex items-baseline text-[13px] text-muted-foreground", bar ? "order-first gap-x-6 pr-4" : "ml-auto flex-wrap gap-x-5 gap-y-1 pl-6")}>
+        <dl className={cn("flex items-baseline text-[13px] text-muted-foreground", bar ? "order-first gap-x-6 pr-4 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-1 max-md:pr-0" : "ml-auto flex-wrap gap-x-5 gap-y-1 pl-6")}>
           {summary.map((s) => (
             <div key={s.id} className="flex items-baseline gap-1.5 whitespace-nowrap">
               <dt>{s.label}</dt>

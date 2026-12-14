@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 /*
@@ -2143,18 +2144,22 @@ html:root.dark {
     border-radius: 26px;
     background-color: var(--card);
   }
-  /* Cabeçalho: 52 px (mais, com subtítulo), sem fundo, o título no meio e o subtítulo embaixo dele, também no meio;
-     a linha fina embaixo; o X a 14 px da borda, no meio da altura. */
+  /* Cabeçalho: 52 px (mais, com subtítulo), sem fundo, o título à esquerda e o subtítulo embaixo dele, como no
+     Conecta (dono, 13/12/2026: "o título não é centralizado, é do lado esquerdo"); a linha fina embaixo; o X a 14 px
+     da borda, no meio da altura. */
   html:root .modal-central [data-cabecalho] {
     position: relative;
     min-height: 52px;
     justify-content: center;
     align-items: center;
     gap: 2px;
-    padding: 8px 54px;
+    padding: 8px 54px 8px 20px;
     border-bottom: 1px solid var(--pz-sec-borda);
     background: transparent;
-    text-align: center;
+    text-align: left;
+  }
+  html:root .modal-central [data-cabecalho].flex-col {
+    align-items: flex-start;
   }
   html:root .modal-central [data-cabecalho] :is(h2, [data-slot="dialog-title"]) {
     flex: 0 1 auto;
@@ -2170,7 +2175,7 @@ html:root.dark {
     transform: translateY(-50%);
   }
   html:root .modal-central [data-cabecalho] [data-titulos] {
-    align-items: center;
+    align-items: flex-start;
     gap: 1px;
   }
   html:root .modal-central [data-cabecalho] [data-slot="dialog-description"] {
@@ -2487,5 +2492,100 @@ html:root.dark {
   }
   html:root main :is(.rounded-xl, .rounded-2xl, .rounded-\[12px\], .rounded-\[14px\]).bg-card :is(.rounded-xl, .rounded-2xl, .rounded-\[12px\], .rounded-\[14px\]).bg-card {
     box-shadow: none;
+  }
+}
+
+/*
+ * Visual das listas do Conecta (dono, 11/12/2026: "pegar o visual das tabelas, dos modais, de tudo que é igual no
+ * Conecta"). Tirado do src/estilos/axyn-listas.css e do index.css do Conecta. Só no computador (a partir de 1024 px).
+ */
+@media (width >= 64rem) {
+  /* A letra do Conecta no computador: a SF dos aparelhos da Apple; no Windows, a Inter, a mais parecida. */
+  html:root {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: normal;
+  }
+  html:root body {
+    font-family: inherit;
+  }
+
+  /* Linha sob o mouse e linha marcada: a linha inteira na cor da marca, como no Conecta (lá azul; aqui o amarelo da
+     logo, com o texto escuro para dar para ler). */
+  html:root .linha-marcada,
+  html:root .linha-marcada > td,
+  html:root .linha-relatorio:hover,
+  html:root .linha-relatorio:hover > td {
+    background-color: var(--pz-sel) !important;
+    color: var(--primary-foreground) !important;
+  }
+  html:root .linha-marcada:hover,
+  html:root .linha-marcada:hover > td {
+    background-color: color-mix(in srgb, var(--pz-sel) 88%, #000) !important;
+  }
+  /* Tudo o que está escrito na linha destacada fica escuro (cinzas, links, selos). */
+  html:root .linha-marcada > td *,
+  html:root .linha-relatorio:hover > td * {
+    color: var(--primary-foreground) !important;
+  }
+  /* Etiquetas e botões com fundo dentro da linha: o fundo vira branco translúcido. As bolinhas mantêm a cor delas. */
+  html:root :is(.linha-marcada, .linha-relatorio:hover) > td [class*="bg-"]:not([class*="rounded-full"][class*="size-"]):not(input):not([data-status-ponto]) {
+    background-color: rgb(255 255 255 / 35%) !important;
+    border-color: transparent !important;
+  }
+  /* A bolinha da situação ganha um contorno branco: a amarela não some no fundo amarelo. */
+  html:root :is(.linha-marcada, .linha-relatorio:hover) [data-status-ponto] > .rounded-full {
+    box-shadow: 0 0 0 1.5px #ffffff;
+  }
+  /* A caixinha marcada sobre o amarelo: branca, com o visto escuro. */
+  html:root tr:is(.linha-marcada, .linha-relatorio:hover) > td input[type="checkbox"]:checked {
+    accent-color: #ffffff;
+  }
+}
+
+
+/* Aprendizados: a barrinha do passo atual enche no tempo do passo (modo Assistir). */
+@keyframes barra-passo {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.barra-passo {
+  width: 0;
+  animation-name: barra-passo;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-passo { animation: none; width: 100%; }
+}
+
+/* Celular: com a barra das linhas marcadas presa embaixo, a lista ganha folga no fim para nada ficar escondido atrás dela. */
+@media (max-width: 767px) {
+  body:has([data-barra-selecao]) main {
+    padding-bottom: 72px;
+  }
+  /* O botão redondo "+" flutua no canto: a lista ganha folga para o último item não ficar embaixo dele. */
+  body:has([data-fab]):not(:has([data-barra-selecao])) main {
+    padding-bottom: 64px;
+  }
+}
+
+/*
+  Telas de toque (celular e tablet): os botões pequenos de ícone e os links de texto ganham uma área de toque
+  invisível maior (uns 40 px), sem mudar o desenho (dono, 14/12/2026: "usar 100% no mobile").
+*/
+@media (pointer: coarse) {
+  [data-slot="button"][data-size="icon-xs"],
+  [data-slot="button"][data-size="icon-sm"],
+  [data-slot="button"][data-size="xs"],
+  [data-toque] {
+    position: relative;
+  }
+  [data-slot="button"][data-size="icon-xs"]::after,
+  [data-slot="button"][data-size="icon-sm"]::after,
+  [data-slot="button"][data-size="xs"]::after,
+  [data-toque]::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
   }
 }

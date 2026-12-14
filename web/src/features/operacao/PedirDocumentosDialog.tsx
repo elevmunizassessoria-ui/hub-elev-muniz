@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2Icon, CopyIcon, MailIcon, MessageCircleIcon } from "lucide-react";
+import { CheckCircle2Icon, CopyIcon, MailIcon, MailWarningIcon, MessageCircleIcon } from "lucide-react";
 
 import { FormField, Marcar } from "@/components/FormPage";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { ESTADO_ITEM } from "@/lib/estados";
 import { dataBR, plural } from "@/lib/formato";
 import type { Configuracoes, Solicitacao } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type { DadosOperacao } from "./tipos";
 
 /** Estados que pedem envio (marcados de início quando o documento é obrigatório). */
@@ -30,7 +31,7 @@ export function PedirDocumentosDialog({ dados, onClose }: { dados: DadosOperacao
     () => new Set(dados.itens.filter((i) => i.obrigatorio && PEDEM.includes(i.estado) && !noPedido.has(i.id)).map((i) => i.id)),
   );
   const [mensagem, setMensagem] = useState("");
-  const [resultado, setResultado] = useState<{ solicitacao: Solicitacao; acrescentado: boolean } | null>(null);
+  const [resultado, setResultado] = useState<{ solicitacao: Solicitacao; acrescentado: boolean; email?: EnvioEmail } | null>(null);
   const [erro, setErro] = useState("");
 
   const grupos = useMemo(() => {
@@ -41,7 +42,7 @@ export function PedirDocumentosDialog({ dados, onClose }: { dados: DadosOperacao
 
   const pedir = useMutation({
     mutationFn: () =>
-      api<{ solicitacao: Solicitacao; acrescentado: boolean }>(`/operacoes/${dados.operacao.id}/solicitacoes`, {
+      api<{ solicitacao: Solicitacao; acrescentado: boolean; email?: EnvioEmail }>(`/operacoes/${dados.operacao.id}/solicitacoes`, {
         corpo: { item_ids: [...marcados], mensagem },
       }),
     onSuccess: async (r) => {
@@ -61,7 +62,7 @@ export function PedirDocumentosDialog({ dados, onClose }: { dados: DadosOperacao
       return n;
     });
 
-  if (resultado) return <LinkGerado solicitacao={resultado.solicitacao} acrescentado={resultado.acrescentado} onClose={onClose} />;
+  if (resultado) return <LinkGerado solicitacao={resultado.solicitacao} acrescentado={resultado.acrescentado} email={resultado.email} onClose={onClose} />;
 
   return (
     <Dialog open onOpenChange={(o) => !o && !pedir.isPending && onClose()}>
@@ -81,7 +82,9 @@ export function PedirDocumentosDialog({ dados, onClose }: { dados: DadosOperacao
             <DialogDescription>
               {dados.pedido_aberto
                 ? "Esta operação já tem um pedido aberto: os documentos marcados entram nele (o mesmo link)."
-                : "O cliente recebe um link para enviar os documentos marcados. Depois você aprova cada um."}
+                : dados.cliente.email
+                  ? `O link vai por e-mail para ${dados.cliente.email}. Depois você aprova cada documento.`
+                  : "O cliente recebe um link para enviar os documentos marcados. Depois você aprova cada um."}
             </DialogDescription>
           </DialogHeader>
           <div className="py-1">
@@ -112,7 +115,7 @@ export function PedirDocumentosDialog({ dados, onClose }: { dados: DadosOperacao
               </div>
             ))}
           </div>
-          <FormField label="Recado para o cliente" htmlFor="ped-msg" help={`${mensagem.length}/500`}>
+          <FormField label="Recado para o cliente" htmlFor="ped-msg" contador={`${mensagem.length}/500`}>
             <Textarea id="ped-msg" value={mensagem} onChange={(e) => setMensagem(e.target.value)} maxLength={500} placeholder="Opcional. Ex.: envie as certidões atualizadas." />
           </FormField>
           {erro && (
@@ -127,7 +130,7 @@ export function PedirDocumentosDialog({ dados, onClose }: { dados: DadosOperacao
             </Button>
             <Button type="submit" disabled={pedir.isPending || marcados.size === 0}>
               {pedir.isPending && <Spinner data-icon="inline-start" />}
-              Gerar link
+              {dados.cliente.email ? "Pedir e enviar e-mail" : "Gerar link"}
             </Button>
           </DialogFooter>
         </form>
@@ -136,9 +139,35 @@ export function PedirDocumentosDialog({ dados, onClose }: { dados: DadosOperacao
   );
 }
 
-/** O link pronto: copiar, mandar pelo WhatsApp ou por e-mail. */
-export function LinkGerado({ solicitacao: s, acrescentado, onClose }: { solicitacao: Solicitacao; acrescentado?: boolean; onClose: () => void }) {
+/** O que o servidor diz do e-mail do pedido. */
+export interface EnvioEmail {
+  enviado: boolean;
+  para: string;
+  erro?: string;
+}
+
+/** O link pronto: vai sozinho por e-mail; dá para mandar de novo, copiar ou mandar pelo WhatsApp. */
+export function LinkGerado({
+  solicitacao: s,
+  acrescentado,
+  email: emailInicial,
+  onClose,
+}: {
+  solicitacao: Solicitacao;
+  acrescentado?: boolean;
+  email?: EnvioEmail;
+  onClose: () => void;
+}) {
   const config = useQuery({ queryKey: ["configuracoes"], queryFn: () => api<{ configuracoes: Configuracoes }>("/configuracoes") });
+  const [email, setEmail] = useState<EnvioEmail | undefined>(emailInicial);
+  const mandar = useMutation({
+    mutationFn: () => api<{ email: EnvioEmail }>(`/solicitacoes/${s.id}/email`, { corpo: {} }),
+    onSuccess: (r) => {
+      setEmail(r.email);
+      toast.success(`E-mail enviado para ${r.email.para}.`);
+    },
+    onError: (e) => setEmail({ enviado: false, para: s.cliente_email, erro: (e as Error).message }),
+  });
   const empresa = config.data?.configuracoes.empresa_nome ?? "nossa empresa";
   const link = s.link ?? "";
   const texto = mensagemDoLink({ empresa, contato: s.cliente_contato, operacao: s.operacao_nome, link, prazo: dataBR(s.expira_em) });
@@ -154,7 +183,16 @@ export function LinkGerado({ solicitacao: s, acrescentado, onClose }: { solicita
         <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.08] px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">
           <CheckCircle2Icon className="size-4 shrink-0" />
           {plural(s.itens.filter((i) => i.estado !== "aprovado").length, "documento pedido", "documentos pedidos")}
+          {email?.enviado && <span className="min-w-0 truncate">· e-mail enviado para {email.para}</span>}
         </div>
+        {email && !email.enviado && (
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/[0.08] px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
+            <MailWarningIcon className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0">
+              O e-mail não foi enviado{email.erro ? `: ${email.erro}` : "."} Mande o link de outro jeito ou tente de novo.
+            </span>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" aria-label="Link para o cliente" />
           <Button type="button" variant="outline" onClick={() => void copiar(link, "Link copiado.")}>
@@ -176,17 +214,12 @@ export function LinkGerado({ solicitacao: s, acrescentado, onClose }: { solicita
             </Button>
           )}
           {s.cliente_email && (
-            <Button type="button" variant="outline" asChild>
-              <a href={`mailto:${s.cliente_email}?subject=${encodeURIComponent(`${empresa} | Envio de documentos`)}&body=${encodeURIComponent(texto)}`}>
-                <MailIcon data-icon="inline-start" />
-                E-mail
-              </a>
+            <Button type="button" variant="outline" onClick={() => mandar.mutate()} disabled={mandar.isPending}>
+              {mandar.isPending ? <Spinner data-icon="inline-start" /> : <MailIcon data-icon="inline-start" />}
+              {email?.enviado ? "Enviar e-mail de novo" : "Enviar por e-mail"}
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          O link abre em qualquer aparelho que alcance este computador pela rede. Para clientes de fora, ajuste o endereço em Configuração.
-        </p>
         <DialogFooter>
           <Button type="button" onClick={onClose}>
             Pronto

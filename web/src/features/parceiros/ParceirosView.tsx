@@ -223,11 +223,11 @@ function ParceiroForm({ parceiro, tipos, onClose }: { parceiro: Parceiro | null;
         <FormField label="Cargo" htmlFor="pa-cargo">
           <Input id="pa-cargo" value={dados.contato_cargo} onChange={campo("contato_cargo")} maxLength={80} placeholder="Ex.: Gerente de empresas" />
         </FormField>
+        <FormField label="E-mail" htmlFor="pa-email" span="full">
+          <Input id="pa-email" type="email" value={dados.email} onChange={campo("email")} maxLength={160} />
+        </FormField>
         <FormField label="Telefone / WhatsApp" htmlFor="pa-tel">
           <Input id="pa-tel" value={dados.telefone} onChange={campo("telefone")} maxLength={30} />
-        </FormField>
-        <FormField label="E-mail" htmlFor="pa-email">
-          <Input id="pa-email" type="email" value={dados.email} onChange={campo("email")} maxLength={160} />
         </FormField>
         <FormField label="Observação" htmlFor="pa-obs" span="full">
           <Textarea id="pa-obs" value={dados.observacao} onChange={campo("observacao")} maxLength={1000} placeholder="Produtos com que trabalha, exigências, horários" />

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PencilIcon, PlusIcon, SearchXIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { CopyIcon, MailIcon, MailWarningIcon, PencilIcon, PlusIcon, SearchXIcon, Trash2Icon, UsersIcon } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EstadoVazio } from "@/components/EstadoVazio";
@@ -11,11 +11,14 @@ import { SearchField } from "@/components/SearchField";
 import { Segmented } from "@/components/Segmented";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { navegar } from "@/app/rotas";
 import { CHAVE_SESSAO, usePode, useUsuario } from "@/app/sessao";
+import { copiar } from "@/lib/acoes";
 import { api } from "@/lib/api";
 import { dataHoraBR, iniciais, normalizar } from "@/lib/formato";
 import type { PerfilAcesso, Usuario } from "@/lib/tipos";
@@ -170,6 +173,48 @@ export function UsuariosView({ abrirProprio }: { abrirProprio?: boolean }) {
   );
 }
 
+/** O que o servidor diz do e-mail com o link de senha (convite ou troca). */
+interface EnvioSenha {
+  enviado: boolean;
+  para: string;
+  erro?: string;
+  link: string;
+}
+
+/** Quando o e-mail do link de senha não sai: o link para copiar e mandar de outro jeito. */
+function LinkDeSenhaSemEmail({ envio, onClose }: { envio: EnvioSenha; onClose: () => void }) {
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Mande o link para a pessoa</DialogTitle>
+          <DialogDescription>Com ele, a pessoa cria a própria senha.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-3 p-5">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/[0.08] px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
+            <MailWarningIcon className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0">
+              O e-mail para {envio.para} não foi enviado{envio.erro ? `: ${envio.erro}` : "."} Copie o link e mande pelo WhatsApp ou outro e-mail.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Input readOnly value={envio.link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" aria-label="Link para criar a senha" />
+            <Button type="button" variant="outline" onClick={() => void copiar(envio.link, "Link copiado.")}>
+              <CopyIcon data-icon="inline-start" />
+              Copiar
+            </Button>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" onClick={onClose}>
+            Pronto
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: () => void }) {
   const qc = useQueryClient();
   const eu = useUsuario();
@@ -183,10 +228,19 @@ function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: (
     perfil_acesso_id: usuario?.perfil_acesso_id ? String(usuario.perfil_acesso_id) : "",
     ativo: usuario?.ativo ?? true,
     trocar_senha: true,
+    // Usuário novo recebe o convite por e-mail para criar a própria senha (dono, 14/12/2026).
+    convite: true,
     repasse_pct: usuario?.repasse_pct ? String(usuario.repasse_pct).replace(".", ",") : "",
   });
   const [senha, setSenha] = useState({ atual: "", nova: "", repetir: "" });
   const [erro, setErro] = useState("");
+  const [semEmail, setSemEmail] = useState<EnvioSenha | null>(null);
+
+  const mandarLink = useMutation({
+    mutationFn: () => api<{ envio: EnvioSenha }>(`/usuarios/${usuario!.id}/convite`, { corpo: {} }),
+    onSuccess: ({ envio }) => (envio.enviado ? toast.success(`Link enviado para ${envio.para}.`) : setSemEmail(envio)),
+    onError: (e) => toast.error((e as Error).message),
+  });
 
   const salvar = useMutation({
     mutationFn: async () => {
@@ -199,17 +253,21 @@ function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: (
       }
       const corpo = { ...dados, perfil_acesso_id: dados.perfil_acesso_id ? Number(dados.perfil_acesso_id) : null, repasse_pct: dados.repasse_pct.replace(",", ".") };
       if (!usuario) {
-        await api("/usuarios", { corpo: { ...corpo, senha: senha.nova } });
-        return;
+        const r = await api<{ envio?: EnvioSenha }>("/usuarios", { corpo: { ...corpo, senha: dados.convite ? "" : senha.nova } });
+        return r.envio;
       }
       await api(`/usuarios/${usuario.id}`, { metodo: "PUT", corpo });
       if (senha.nova) await api(`/usuarios/${usuario.id}/senha`, { metodo: "PUT", corpo: { senha: senha.nova } });
     },
-    onSuccess: async () => {
-      toast.success(!usuario ? "Usuário criado. Passe o e-mail e a senha para a pessoa." : proprio ? "Seus dados foram salvos." : "Usuário salvo.");
+    onSuccess: async (envio) => {
       await qc.invalidateQueries({ queryKey: ["usuarios"] });
       await qc.invalidateQueries({ queryKey: ["perfis-acesso"] });
       await qc.invalidateQueries({ queryKey: CHAVE_SESSAO });
+      // O convite não saiu por e-mail: mostra o link para copiar antes de fechar.
+      if (envio && !envio.enviado) return setSemEmail(envio);
+      toast.success(
+        envio ? `Usuário criado. O convite foi para ${envio.para}.` : !usuario ? "Usuário criado. Passe o e-mail e a senha para a pessoa." : proprio ? "Seus dados foram salvos." : "Usuário salvo.",
+      );
       onClose();
     },
     onError: (e) => setErro((e as Error).message),
@@ -217,7 +275,7 @@ function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: (
 
   const validar = () => {
     if (!dados.nome.trim() || !dados.email.trim()) return "Preencha nome e e-mail.";
-    if (!usuario && senha.nova.length < 8) return "A senha inicial precisa ter pelo menos 8 caracteres.";
+    if (!usuario && !dados.convite && senha.nova.length < 8) return "A senha inicial precisa ter pelo menos 8 caracteres.";
     if (senha.nova && senha.nova.length < 8) return "A senha nova precisa ter pelo menos 8 caracteres.";
     if (proprio && senha.nova && !senha.atual) return "Para trocar a sua senha, digite a senha atual.";
     if (proprio && senha.nova !== senha.repetir) return "As senhas novas não são iguais.";
@@ -302,31 +360,56 @@ function UsuarioForm({ usuario, onClose }: { usuario: Usuario | null; onClose: (
         </FormSection>
       </div>
 
-      <FormSection title={!usuario ? "Senha inicial" : proprio ? "Trocar minha senha" : "Senha"} columns={proprio ? 3 : 2}>
-        {proprio && (
-          <FormField label="Senha atual" htmlFor="us-atual">
-            <Input id="us-atual" type="password" autoComplete="current-password" value={senha.atual} onChange={(e) => setSenha((s) => ({ ...s, atual: e.target.value }))} />
+      {!usuario ? (
+        <FormSection title="Senha" columns={dados.convite ? 1 : 2}>
+          <FormField label="Convite" help={dados.convite ? "A pessoa recebe um e-mail com o link para criar a própria senha. O link vale 7 dias." : undefined}>
+            <YesNo label="Mandar e-mail para a pessoa criar a senha" value={dados.convite} onChange={(v) => setDados((d) => ({ ...d, convite: v }))} />
           </FormField>
-        )}
-        <FormField
-          label={!usuario ? "Senha" : "Senha nova"}
-          htmlFor="us-nova"
-          required={!usuario}
-          help={!usuario || proprio ? "Pelo menos 8 caracteres." : "Deixe em branco para manter. A pessoa troca no próximo acesso."}
-        >
-          <Input id="us-nova" type="password" autoComplete="new-password" value={senha.nova} onChange={(e) => setSenha((s) => ({ ...s, nova: e.target.value }))} />
-        </FormField>
-        {proprio && (
-          <FormField label="Repita a senha nova" htmlFor="us-repetir">
-            <Input id="us-repetir" type="password" autoComplete="new-password" value={senha.repetir} onChange={(e) => setSenha((s) => ({ ...s, repetir: e.target.value }))} />
+          {!dados.convite && (
+            <>
+              <FormField label="Senha" htmlFor="us-nova" required help="Pelo menos 8 caracteres.">
+                <Input id="us-nova" type="password" autoComplete="new-password" value={senha.nova} onChange={(e) => setSenha((s) => ({ ...s, nova: e.target.value }))} />
+              </FormField>
+              <FormField label="Trocar senha" help="A pessoa troca a senha no primeiro acesso.">
+                <YesNo label="Trocar a senha no primeiro acesso" value={dados.trocar_senha} onChange={(v) => setDados((d) => ({ ...d, trocar_senha: v }))} />
+              </FormField>
+            </>
+          )}
+        </FormSection>
+      ) : (
+        <FormSection title={proprio ? "Trocar minha senha" : "Senha"} columns={proprio ? 2 : 1}>
+          {proprio && (
+            <FormField label="Senha atual" htmlFor="us-atual">
+              <Input id="us-atual" type="password" autoComplete="current-password" value={senha.atual} onChange={(e) => setSenha((s) => ({ ...s, atual: e.target.value }))} />
+            </FormField>
+          )}
+          {!proprio && podeEditar && (
+            <FormField label="Link por e-mail" help={`A pessoa recebe em ${usuario.email} um link para criar a própria senha.`}>
+              <Button type="button" variant="outline" className="self-start" disabled={mandarLink.isPending || !usuario.ativo} onClick={() => mandarLink.mutate()}>
+                {mandarLink.isPending ? <Spinner data-icon="inline-start" /> : <MailIcon data-icon="inline-start" />}
+                {usuario.ultimo_acesso_em ? "Mandar link de senha nova" : "Mandar o convite de novo"}
+              </Button>
+            </FormField>
+          )}
+          <FormField label="Senha nova" htmlFor="us-nova" help={proprio ? "Pelo menos 8 caracteres." : "Ou defina aqui. Deixe em branco para manter. A pessoa troca no próximo acesso."}>
+            <Input id="us-nova" type="password" autoComplete="new-password" value={senha.nova} onChange={(e) => setSenha((s) => ({ ...s, nova: e.target.value }))} />
           </FormField>
-        )}
-        {!usuario && (
-          <FormField label="Trocar a senha no primeiro acesso">
-            <YesNo label="Trocar a senha no primeiro acesso" value={dados.trocar_senha} onChange={(v) => setDados((d) => ({ ...d, trocar_senha: v }))} />
-          </FormField>
-        )}
-      </FormSection>
+          {proprio && (
+            <FormField label="Repita a senha nova" htmlFor="us-repetir">
+              <Input id="us-repetir" type="password" autoComplete="new-password" value={senha.repetir} onChange={(e) => setSenha((s) => ({ ...s, repetir: e.target.value }))} />
+            </FormField>
+          )}
+        </FormSection>
+      )}
+      {semEmail && (
+        <LinkDeSenhaSemEmail
+          envio={semEmail}
+          onClose={() => {
+            setSemEmail(null);
+            if (!usuario) onClose();
+          }}
+        />
+      )}
     </FormPage>
   );
 }

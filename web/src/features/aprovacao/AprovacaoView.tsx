@@ -189,7 +189,7 @@ function RecusarDialog({ envio, ocupado, onClose, onConfirm }: { envio: EnvioApr
             <DialogTitle>Recusar {envio.item_nome}</DialogTitle>
             <DialogDescription>O cliente vê este motivo no link e pode enviar de novo.</DialogDescription>
           </DialogHeader>
-          <FormField label="Motivo" htmlFor="rec-motivo" required help={`${motivo.length}/300`}>
+          <FormField label="Motivo" htmlFor="rec-motivo" required contador={`${motivo.length}/300`}>
             <Textarea id="rec-motivo" autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} placeholder="Ex.: documento vencido, foto cortada, falta a última página." />
           </FormField>
           <DialogFooter>

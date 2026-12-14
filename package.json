@@ -14,6 +14,7 @@
     "funcao": "node scripts/funcao.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.1",
     "@supabase/supabase-js": "2.119.0",
     "express": "5.3.0",
     "multer": "2.5.0",

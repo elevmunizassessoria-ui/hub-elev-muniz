@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { isValidElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { XIcon, type LucideIcon } from "lucide-react";
 
@@ -28,7 +28,7 @@ import { STATUS_SELECTION_ID } from "./StatsLine";
 export const REPORT_TABLE = "w-full border-separate border-spacing-0 text-sm";
 /** The header's cell: the grey band, 12 px grey, a line under it (kept while it sticks). */
 export const REPORT_HEAD =
-  "bg-muted px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] lg:bg-pz-cab lg:py-2 lg:text-[13px] lg:leading-[18px] lg:text-pz-t2 lg:shadow-[inset_-1px_0_0_var(--pz-col),inset_0_-1px_0_var(--pz-cab-linha)]";
+  "bg-muted px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] lg:h-9 lg:bg-pz-cab lg:py-2 lg:text-[13px] lg:leading-[18px] lg:text-pz-t2 lg:shadow-[inset_-1px_0_0_var(--pz-col),inset_0_-1px_0_var(--pz-cab-linha)]";
 /**
  * A row: striped, no line between rows, grey under the mouse. Below 1024 px
  * one `bg-card`, one `bg-background`; from 1024 px the even one is #F7F7F7
@@ -37,13 +37,13 @@ export const REPORT_HEAD =
  * after it). A row in a state beats the stripe with `!bg-…` (`ROW_OVERDUE`).
  */
 export const REPORT_ROW =
-  "odd:bg-card even:bg-background hover:bg-muted lg:odd:bg-pz-impar lg:even:bg-pz-par lg:hover:bg-pz-mouse";
-/** A cell: 14 px, one line (what does not fit is cut, never spilt into the next column). */
-export const REPORT_CELL = "h-10 overflow-hidden px-3 py-1.5 text-ellipsis whitespace-nowrap text-foreground lg:h-[30px] lg:py-1 lg:text-[13px] lg:leading-[18px]";
+  "linha-relatorio odd:bg-card even:bg-background hover:bg-muted lg:odd:bg-pz-impar lg:even:bg-pz-par lg:hover:bg-pz-mouse";
+/** A cell: 14 px, one line (what does not fit is cut, never spilt into the next column). No PC, a linha de 36 px do Conecta. */
+export const REPORT_CELL = "h-10 overflow-hidden px-3 py-1.5 text-ellipsis whitespace-nowrap text-foreground lg:h-9 lg:py-1 lg:text-[13px] lg:leading-[18px]";
 /** The row of something overdue (its own colour over the stripe). */
 export const ROW_OVERDUE = "!bg-red-50/70 hover:!bg-red-100/60 dark:!bg-destructive/[0.07] dark:hover:!bg-destructive/[0.12]";
 /** The row chosen (open beside, picked). */
-export const ROW_SELECTED = "!bg-primary/[0.08] hover:!bg-primary/[0.12]";
+export const ROW_SELECTED = "linha-marcada !bg-primary/[0.08] hover:!bg-primary/[0.12]";
 
 /**
  * A row's action (Editar, Marcar como pago…), our standard's (the owner's of 2026-11-03): a 28 px round
@@ -52,7 +52,7 @@ export const ROW_SELECTED = "!bg-primary/[0.08] hover:!bg-primary/[0.12]";
 export const ROW_ACTION =
   "inline-grid size-7 shrink-0 place-items-center rounded-full bg-ios-fill-4 text-foreground/70 outline-none transition-colors hover:bg-ios-fill-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:stroke-2";
 /** A row ticked in the select column: a plain grey over the stripes, as iOS's lists (no colour on the row). */
-const ROW_PICKED = "!bg-ios-gray-5 hover:!bg-ios-gray-4 lg:!bg-pz-marcada lg:hover:!bg-pz-marcada-mouse";
+const ROW_PICKED = "linha-marcada !bg-ios-gray-5 hover:!bg-ios-gray-4 lg:!bg-pz-marcada lg:hover:!bg-pz-marcada-mouse";
 /** The select column's box: 16 px, in the accent when on. */
 const CHECK = "size-4 cursor-pointer rounded accent-primary align-middle";
 /** The colour of each action: on the symbol only, the same in every row; the button keeps its soft grey. */
@@ -178,9 +178,17 @@ export function MoneyCell({ text, className }: { text: string; className?: strin
   );
 }
 
+/** Uma célula que só diz "—" (nada a mostrar): o cartão do celular a esconde. */
+function soTraco(no: ReactNode): boolean {
+  if (no === null || no === undefined || no === false) return true;
+  if (typeof no === "string") return no.trim() === "—" || no.trim() === "";
+  if (isValidElement<{ children?: ReactNode }>(no)) return typeof no.props.children === "string" && no.props.children.trim() === "—";
+  return false;
+}
+
 /** Whether a click landed on a control of a cell (it acts on its own, never opens the row). */
 function onControl(event: MouseEvent): boolean {
-  const hit = (event.target as Element).closest("button, a, input, select, textarea, [role=checkbox], [role=switch], [role=combobox]");
+  const hit = (event.target as Element).closest("button, a, input, label, select, textarea, [role=checkbox], [role=switch], [role=combobox]");
   return !!hit && !hit.hasAttribute("data-row-open");
 }
 
@@ -246,8 +254,8 @@ export function ReportTable<T>({ columns, rows, rowKey, onOpen, openLabel, rowCl
 
   return (
     // The container its columns measure themselves by (`HIDE`, the wide widths).
-    <div ref={box} className={cn("@container min-h-0 border-y bg-background max-lg:overflow-x-auto lg:mx-[18px] lg:mt-3.5 lg:mb-4 lg:flex-initial lg:overflow-auto lg:rounded-xl lg:border-0 lg:bg-card lg:shadow-pz lg:[scrollbar-width:none]", className)}>
-      <table aria-label={label} className={cn(REPORT_TABLE, "max-lg:w-max max-lg:min-w-full lg:table-fixed")}>
+    <div ref={box} className={cn("@container min-h-0 border-y bg-background max-md:border-0 max-md:bg-transparent max-lg:overflow-x-auto lg:mx-[18px] lg:mt-3.5 lg:mb-4 lg:flex-initial lg:overflow-auto lg:rounded-xl lg:border-0 lg:bg-card lg:shadow-pz lg:[scrollbar-width:none]", className)}>
+      <table aria-label={label} className={cn(REPORT_TABLE, "max-md:hidden max-lg:w-max max-lg:min-w-full lg:table-fixed")}>
         <colgroup>
           <col className={cn("w-10", HIDE.lg.col)} />
           {columns.map((c) => (
@@ -333,6 +341,73 @@ export function ReportTable<T>({ columns, rows, rowKey, onOpen, openLabel, rowCl
           </tfoot>
         )}
       </table>
+      {/*
+        No celular (abaixo de 768 px) cada linha vira um cartão (dono, 14/12/2026: "usar 100% no mobile"): o nome em cima,
+        as outras colunas embaixo em "nome: valor", sem rolar de lado. Com ações nas linhas marcadas, a caixa de marcar
+        fica à esquerda e as ações aparecem na barra de baixo (CabecalhoDaTela).
+      */}
+      {rows.length > 0 && (
+        <ul aria-label={label} className="mx-3 my-3 divide-y overflow-hidden rounded-[20px] bg-card shadow-[0_1px_2px_rgb(0_0_0/0.06)] md:hidden">
+          {rows.map((row) => {
+            const k = rowKey(row);
+            const marcado = selected.has(k);
+            const nome = columns.find((c) => c.primary) ?? columns[0];
+            // Sem os campos vazios (um "—" não diz nada no cartão).
+            const resto = columns.filter((c) => {
+              if (c === nome || !c.header) return false;
+              const v = c.value?.(row);
+              if (c.value && (v === null || v === undefined || v === "" || v === "—")) return false;
+              return !soTraco(c.cell(row));
+            });
+            return (
+              <li
+                key={k}
+                onClick={onOpen ? (e) => !onControl(e) && onOpen(row) : undefined}
+                className={cn("flex gap-3 px-4 py-3", onOpen && "cursor-pointer active:bg-muted", marcado ? "bg-ios-gray-5" : "bg-card", rowClassName?.(row))}
+              >
+                {acoes.length > 0 && (
+                  <label className="-my-1 -ml-1 flex shrink-0 items-start p-1 pt-1.5">
+                    <input type="checkbox" checked={marcado} aria-label="Selecionar" onChange={() => flip(k)} className={cn(CHECK, "size-5")} />
+                  </label>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="min-w-0 text-[15px] leading-6 font-semibold break-words text-foreground [&_*]:!whitespace-normal [&_*]:!overflow-visible">
+                    {onOpen ? (
+                      <button type="button" data-row-open aria-label={openLabel?.(row)} className="text-left outline-none focus-visible:underline">
+                        {nome.cell(row)}
+                      </button>
+                    ) : (
+                      nome.cell(row)
+                    )}
+                  </div>
+                  {resto.length > 0 && (
+                    <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-2">
+                      {resto.map((c) => (
+                        <div key={c.id} className={cn("min-w-0", /e-?mail|descri|observa/i.test(`${c.id} ${c.header}`) && "col-span-2")}>
+                          <dt className="truncate text-[11px] leading-4 text-muted-foreground">{c.header}</dt>
+                          <dd className="min-w-0 text-[13px] leading-5 break-words text-foreground [&_*]:max-w-full [&_*]:!whitespace-normal">{c.cell(row)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+          {total && (
+            <li className="flex flex-wrap gap-x-4 gap-y-1 bg-muted px-4 py-3 text-[13px]">
+              <span className="font-semibold">{total.label ?? "Total"}</span>
+              {columns
+                .filter((c) => total.cells[c.id] !== undefined && total.cells[c.id] !== null)
+                .map((c) => (
+                  <span key={c.id} className="text-muted-foreground">
+                    {c.header} <b className="font-semibold text-foreground tabular-nums">{total.cells[c.id]}</b>
+                  </span>
+                ))}
+            </li>
+          )}
+        </ul>
+      )}
       {/* O vazio fora da tabela: numa linha com colSpan, as colunas escondidas viravam uma coluna fantasma. */}
       {rows.length === 0 && <div className="bg-card">{empty}</div>}
       {slot &&

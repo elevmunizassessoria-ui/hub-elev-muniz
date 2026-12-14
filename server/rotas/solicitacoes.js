@@ -4,6 +4,7 @@ import { agora, emTransacao, executar, lerConfiguracoes, registrarHistorico, tod
 import { falha, inteiro, texto } from '../http.js';
 import { gerarCodigoAleatorio } from '../seguranca.js';
 import { lerItensSolicitacao, pastaDaOperacao, recalcularSolicitacao, solicitacaoCompleta } from '../regras.js';
+import { enviarEmailDoPedido } from '../email.js';
 import { carregarOperacao } from './clientes.js';
 
 const rotas = Router();
@@ -66,7 +67,25 @@ rotas.post('/operacoes/:id/solicitacoes', exigir('solicitacoes', 'editar'), asyn
     usuario: req.usuario.nome, acao: aberta ? 'Pedido de documentos ampliado' : 'Documentos pedidos ao cliente',
     cliente_id: c.id, operacao_id: o.id, detalhe: `${pedidos.length} documento${pedidos.length > 1 ? 's' : ''}`,
   });
-  res.json({ solicitacao: await solicitacaoCompleta(s, true), acrescentado: !!aberta });
+  const completa = await solicitacaoCompleta(s, true);
+  // O link vai sozinho para o e-mail do cliente; se não der, a tela mostra o motivo e o link para mandar à mão.
+  const email = await enviarEmailDoPedido(completa, { remetente: req.usuario.nome, responderPara: req.usuario.email });
+  if (email.enviado) {
+    await registrarHistorico({ usuario: req.usuario.nome, acao: 'Pedido enviado por e-mail', cliente_id: c.id, operacao_id: o.id, detalhe: email.para });
+  }
+  res.json({ solicitacao: completa, acrescentado: !!aberta, email });
+});
+
+// Manda o e-mail do pedido de novo (o mesmo link).
+rotas.post('/solicitacoes/:id/email', exigir('solicitacoes', 'editar'), async (req, res) => {
+  const s = await carregarPedido(req.params.id, req.usuario);
+  if (s.situacao === 'cancelada' || s.situacao === 'concluida') falha(400, 'Este pedido já foi encerrado.');
+  const completa = await solicitacaoCompleta(await recalcularSolicitacao(s.id), true);
+  const email = await enviarEmailDoPedido(completa, { remetente: req.usuario.nome, responderPara: req.usuario.email });
+  if (!email.enviado) falha(400, email.erro);
+  const { c } = await carregarOperacao(s.operacao_id, req.usuario);
+  await registrarHistorico({ usuario: req.usuario.nome, acao: 'Pedido enviado por e-mail', cliente_id: c.id, operacao_id: s.operacao_id, detalhe: email.para });
+  res.json({ email });
 });
 
 // Reenvia: renova o prazo do link.

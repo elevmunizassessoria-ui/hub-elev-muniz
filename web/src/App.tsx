@@ -4,6 +4,7 @@ import { PcToaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AcessoRestrito } from "@/components/AcessoRestrito";
 import { Carregando } from "@/components/Carregando";
+import { BarraCelular, EspacoBarraCelular } from "@/app/BarraCelular";
 import { AppTabs, CabecalhoDaTela } from "@/app/AppTabs";
 import { TODAS } from "@/app/nav";
 import { navegar, useRota } from "@/app/rotas";
@@ -26,10 +27,11 @@ import { ParceirosView } from "@/features/parceiros/ParceirosView";
 import { SlaView } from "@/features/sla/SlaView";
 import { ClientesView } from "@/features/clientes/ClientesView";
 import { ClienteView } from "@/features/clientes/ClienteView";
+import { AprendizadosView } from "@/features/aprendizados/AprendizadosView";
 import { ConfiguracoesView } from "@/features/configuracoes/ConfiguracoesView";
 import { PerfisDocumentoView } from "@/features/documentos/PerfisDocumentoView";
 import { TiposDocumentoView } from "@/features/documentos/TiposDocumentoView";
-import { Entrar, TrocarSenhaObrigatoria } from "@/features/login/Entrar";
+import { DefinirSenha, Entrar, TrocarSenhaObrigatoria } from "@/features/login/Entrar";
 import { OperacaoView } from "@/features/operacao/OperacaoView";
 import { PortalEnvio } from "@/features/publico/PortalEnvio";
 import { SolicitacoesView } from "@/features/solicitacoes/SolicitacoesView";
@@ -40,9 +42,12 @@ export function App() {
   // O portal do cliente (link de envio) vive fora do sistema: sem login e sem barras.
   // "#/enviar/<token>" (o site online só entrega index.html) ou "/enviar/<token>" (links antigos).
   const portal = window.location.hash.match(/^#\/enviar\/([A-Za-z0-9_-]+)\/?$/) ?? window.location.pathname.match(/\/enviar\/([A-Za-z0-9_-]+)\/?$/);
+  // O link de senha que chega por e-mail (convite ou "esqueci a senha"): "#/senha/<token>", fora do login.
+  const { caminho } = useRota();
+  const linkSenha = caminho.match(/^\/senha\/([A-Za-z0-9_.-]+)\/?$/);
   return (
     <TooltipProvider delayDuration={400}>
-      {portal ? <PortalEnvio token={portal[1]} /> : <Portao />}
+      {portal ? <PortalEnvio token={portal[1]} /> : linkSenha ? <DefinirSenha token={linkSenha[1]} /> : <Portao />}
       <PcToaster />
     </TooltipProvider>
   );
@@ -82,6 +87,8 @@ function Casca() {
       </main>
       <StatusBar />
       <BarraDeStatus />
+      <EspacoBarraCelular />
+      <BarraCelular />
     </div>
   );
 }
@@ -152,6 +159,7 @@ function Telas() {
     return <Protegida modulo="financeiro"><FinanceiroVisaoView /></Protegida>;
   }
   if (a === "configuracoes") return <ConfiguracoesView />;
+  if (a === "aprendizados") return <AprendizadosView />;
   // Endereços antigos
   if (a === "solicitacoes") return <Redirecionar para="/documentos/pedidos" />;
   if (a === "aprovacao") return <Redirecionar para="/documentos/aprovacao" />;
