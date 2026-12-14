@@ -85,13 +85,13 @@ export function AprendizadosView() {
         ))}
       </nav>
 
-      <aside aria-label="Guias" className="hidden w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-card px-3 pt-4 pb-3 md:flex">
+      <aside aria-label="Guias" className="hidden w-[272px] shrink-0 flex-col gap-5 overflow-y-auto border-r bg-card px-3 pt-4 pb-4 md:flex xl:w-[300px]">
         <button
           type="button"
           onClick={() => navegar("/aprendizados")}
           aria-current={!guia ? "page" : undefined}
           className={cn(
-            "flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
             !guia ? "bg-primary/[0.12] text-foreground" : "text-foreground hover:bg-accent",
           )}
         >
@@ -100,12 +100,12 @@ export function AprendizadosView() {
         </button>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar nos guias" aria-label="Procurar nos guias" className="h-8 pl-8 text-[13px]" />
+          <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar nos guias" aria-label="Procurar nos guias" className="h-9 pl-8 text-[13px]" />
         </div>
         {grupos.length === 0 && <p className="px-3 text-[13px] text-muted-foreground">Nenhum guia fala disso.</p>}
         {grupos.map((g) => (
           <div key={g.titulo}>
-            <p className="px-3 pb-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">{g.titulo}</p>
+            <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{g.titulo}</p>
             <div className="flex flex-col gap-0.5">
               {g.guias.map((x) => {
                 const aqui = x.id === guia?.id;
@@ -116,12 +116,12 @@ export function AprendizadosView() {
                     aria-current={aqui ? "page" : undefined}
                     onClick={() => navegar(`/aprendizados/${x.id}`)}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+                      "flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left text-sm leading-5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0",
                       aqui ? "bg-primary/[0.12] font-medium text-foreground [&_svg]:text-primary-text" : "text-muted-foreground hover:bg-accent hover:text-foreground",
                     )}
                   >
                     <x.icone strokeWidth={1.7} />
-                    <span className="truncate">{x.titulo}</span>
+                    <span className="min-w-0 text-pretty">{x.titulo}</span>
                   </button>
                 );
               })}
@@ -172,7 +172,7 @@ function Inicio() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold">O caminho de uma operação</h2>
-        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1700px]:grid-cols-6">
           {caminho.passos.map((p, i) => (
             <li key={i}>
               <button
